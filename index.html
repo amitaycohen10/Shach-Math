@@ -63,7 +63,7 @@ nav.tab{position:fixed;inset:auto 0 0;background:var(--card);border-top:2px soli
 nav.tab button{min-height:62px;font-size:13px;display:grid;justify-items:center;align-content:center;gap:2px;color:var(--mut)}nav.tab .on{color:var(--main);font-weight:700}nav.tab svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* lesson */
 .top{color:#23204a;padding:10px 0 16px}.top .w{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center}.bk{width:44px;height:44px;border-radius:50%;background:#ffffffb0;font-size:22px;color:#23204a}.top h1{font-size:22px}
-.bar{display:flex;gap:5px;margin-top:10px}.bar i{height:9px;flex:1;border-radius:9px;background:#ffffff8c}.bar .f{background:#23204a}.bar .h{background:linear-gradient(to left,#23204a 50%,#ffffff8c 50%)}
+.bar{display:flex;gap:5px;margin-top:10px}.bar i{height:9px;flex:1;border-radius:9px;background:#ffffff8c}.bar .f{background:#23204a}.bar .h{background:linear-gradient(to right,#23204a 50%,#ffffff8c 50%)}
 .sc{font:700 16px/1 Fredoka,sans-serif;display:flex;gap:4px;align-items:center;color:#23204a}.sc svg{width:22px;height:22px}
 .body{display:grid;gap:16px;padding-top:18px}.body>*{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
 .tx{line-height:1.75;overflow-wrap:break-word}.q{font-size:18px;line-height:1.7}
@@ -137,6 +137,17 @@ html,body{overscroll-behavior-x:none}
 .wks h2{font-size:21px}.wks ul{margin:0;padding-inline-start:20px;display:grid;gap:6px}.wks li::marker{color:var(--main)}
 .pbar{height:12px;border-radius:8px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;border-radius:8px;background:var(--main)}.pw{margin-top:12px}.pw>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;border-radius:12px}.pw>summary::before{content:'›';color:var(--main);font-weight:700;transform:rotate(180deg)}.pw>summary b{flex:1}.pw[open]>summary::before{transform:rotate(90deg)}.pw .tks{padding:4px 0 10px}
 .gst{display:block;width:100%;background:#ffc93c;color:#23204a;text-align:center;padding:9px 14px;font-size:15px;line-height:1.35}
+
+/* what equals what: air around "=", and a long chain one step under the other */
+.rel{margin:0 .36em}.fr .rel,sub .rel,sup .rel,button .rel,h1 .rel,h2 .rel,h3 .rel{margin:0 .2em}
+.m.zls{white-space:normal}.zit{display:inline-block;white-space:nowrap;margin-right:.6em}.zit:last-child{margin-right:0}
+.zch{display:grid;grid-template-columns:auto auto auto;width:max-content;max-width:100%;align-items:center;row-gap:3px;margin:4px 0;padding:5px 0;text-align:left;line-height:1.65}.zch>*{grid-column:3}.zch>.rel{grid-column:2}.zch>.zl{grid-column:1}
+.zch.ztp{grid-template-columns:auto auto}.zch.ztp>.zl{grid-column:1/3}.zch.ztp>.rel{grid-column:1;margin-inline-start:.9em}.zch.ztp>.zr{grid-column:2}
+.cap .zch,.lab .zch{margin-inline:auto}.zit .zch{display:inline-grid}
+.eqb.blk{display:block;margin-top:4px;width:fit-content}.m.zls.zbl{display:block;width:fit-content;margin:3px 0}.cap .m.zls.zbl{margin-inline:auto}
+.m.zls.zst{display:grid;gap:2px;text-align:left}.m.zls.zst .zit{margin:0;line-height:1.7}
+.ivs .rel{margin:0 .04em}.ivs .m{font-size:.92em;letter-spacing:-.2px}.sd .tl{min-width:42px;padding:3px 7px;font-size:20px}.sd{row-gap:16px}
+.ivs .m{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -175,14 +186,46 @@ window.DIGITS={"a": [0.01668337732553482, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const fr = (a, b) => `<span class="fr"><i>${a}</i><i>${b}</i></span>`;
 const ANGLE = '<svg class="ag" viewBox="0 0 20 18" role="img" aria-label="זווית"><path d="M17 2L3 9l14 7M11.500 4.500q3 4.500 0 9"/></svg>';
-function M(s) {
+// Top-level cuts of a formula: outside brackets of any kind.
+function cut(s, seps) { const o = []; let d = 0, a = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if ('({['.includes(c)) d++; else if (')}]'.includes(c)) d--; else if (d <= 0 && s.startsWith(seps, i)) { o.push(s.slice(a, i)); i += seps.length - 1; a = i + 1; } } o.push(s.slice(a)); return o; }
+const wide = s => { let t = s; for (let p = ''; p !== t;) { p = t; t = t.replace(/sqrt\{([^{}]*)\}/g, '√$1').replace(/frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, a, b) => a.length > b.length ? a : b); } return t.replace(/[\^_{}\[\]]/g, '').length; }; // about how many characters across
+const REL = { '=': '=', '<': '&lt;', '>': '&gt;', '≤': '≤', '≥': '≥', '≈': '≈', '≠': '≠' };
+function M1(s) {
+  s = String(s).replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/[=<>≤≥≈≠]/g, c => String.fromCharCode(0xF100 + Object.keys(REL).indexOf(c)));
   s = esc(s).replace(/-/g, '−').replace(/\*/g, '·').replace(/∠/g, '∢');
   s = s.replace(/([A-Za-z])_(\w+)/g, '$1<sub>$2</sub>').replace(/\^(\d+|[a-z]|\{[^{}]*\})/g, (_, p) => `<sup>${p.replace(/[{}]/g, '')}</sup>`).replace(/'/g, '′').replace(/\b(sin|cos|tan)(?=[A-Zα-ω∢]|frac)/g, '$1 ');
   s = s.replace(/(\d+)_(\d+)\/(\d+)/g, (_, w, a, b) => w + fr(a, b)).replace(/(\d+)\/(\d+)/g, (_, a, b) => fr(a, b));
   for (let p = ''; p !== s;) { p = s; s = s.replace(/sqrt\{([^{}]*)\}/g, '<span class="rt">√<i>$1</i></span>').replace(/frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, a, b) => fr(a, b)); }
-  return `<bdi class="m" dir="ltr">${s.replace(/∢/g, ANGLE)}</bdi>`;
+  return s.replace(/∢/g, ANGLE).replace(/[\uF100-\uF106]/g, c => `<span class="rel">${Object.values(REL)[c.charCodeAt(0) - 0xF100]}</span>`);
 }
-const X = t => String(t).replace(/#([^#]+)#/g, (_, s) => M(s));
+function chain(s) { // a=b=c=d: every "equals" on a line of its own, one under the other
+  const p = cut(s, '='); if (p.length < 2 || p.some(x => !x.trim()) || wide(s) < (p.length > 2 ? 13 : 25) || /[<>≤≥]/.test(s)) return M1(s);
+  const r = '<span class="rel">=</span>', top = wide(p[0]) + Math.max(...p.slice(1).map(wide)) > 21;
+  return `<span class="zch${top ? ' ztp' : ''}"><span class="zl">${M1(p[0])}</span>${p.slice(1).map(x => `${r}<span class="zr">${M1(x)}</span>`).join('')}</span>`;
+}
+function M(s) {
+  const l = cut(String(s), ', ').filter(x => x.trim()); if (l.length < 2) return `<bdi class="m" dir="ltr">${chain(String(s))}</bdi>`;
+  const eq = l.length > 2 && l.every(x => /[=<>≤≥]/.test(x) || /^[A-Z]['\d]?\(.*\)$/.test(x)), row = l.every(x => /^\s*[a-zA-Z]{1,3}(_\w+)?=[^=]*$/.test(x) && wide(x) < 9), pts = eq && l.every(x => !/=/.test(x)), st = (eq && !row && !pts) || (l.length === 2 && l.every(x => /=/.test(x)) && wide(s) > 20);
+  return `<bdi class="m zls${st || (eq && wide(s) > 13) ? ' zbl' : ''}${st ? ' zst' : ''}" dir="ltr">${l.map((x, i) => `<span class="zit">${chain(x)}${i < l.length - 1 && !st ? ',' : ''}</span>`).join(' ')}</bdi>`;
+}
+// "#A#, #B#, #C#" in a Hebrew line would run from the right; joined into one formula it reads A, B, C from the left.
+const kindOf = m => /^[A-Z]['\d]?(\(.*)?$/.test(m) ? 'P' : /^[A-Z]{2}$/.test(m) ? 'S' : /^[A-Z]{3,4}$/.test(m) ? 'T' : /^[a-zα-ω]$/.test(m) ? 'v' : /[=<>≤≥≠]/.test(m) ? 'e' : /^-?[\d.\/_]+°?$/.test(m) ? 'n' : /^\(.*;.*\)$/.test(m) ? 'c' : /^\\?[∢∠]/.test(m) ? 'a' : /^[△Δ]/.test(m) ? 't' : 'x';
+function lists(t) {
+  const p = String(t).split('#'); if (p.length < 5 || p.length % 2 === 0) return String(t); const o = [p[0]]; let n;
+  for (let i = 1; i < p.length; i += 2) {
+    let m = p[i], e = i; const k = kindOf(m), let_ = 'PSTv'.includes(k); n = 1;
+    while (e + 2 < p.length && kindOf(p[e + 2]) === k && (/^, ?$/.test(p[e + 1]) || (n > 1 && /^,? ו-?$/.test(p[e + 1])) || (let_ && p[e + 1] === ' ו-'))) { e += 2; n++; }
+    // "#D# is the middle of #AB#, #CE# is a height": the comma parts two sentences, not a list
+    if (n > 1 && !(let_ && n === 2 && p[i + 1] !== ' ו-' && (/(ל-|אמצע |על |היתר |מול )(<b>)?$/.test(p[i - 1]) || /^ (ל-|מול)/.test(p[e + 1])))) { for (let q = i + 2; q <= e; q += 2) m += ', ' + p[q]; i = e; }
+    // a new statement after an equation starts on a line of its own
+    const nx = p[i + 1]; o.push(m, i + 2 < p.length && /^[.:] $/.test(nx) && /[=<>≤≥]/.test(m) && /[=;<>≤≥]/.test(p[i + 2]) && wide(m) + wide(p[i + 2]) > 9 ? (nx[0] === ':' ? ':' : '') + '<br>' : nx);
+  }
+  return o.join('#');
+}
+// Latin letters inside a Hebrew sentence keep their own direction and do not drag the punctuation along.
+const words = t => t.replace(/<svg[\s\S]*?<\/svg>|<[^>]*>|&\w+;|[A-Za-z]+/g, m => m[0] === '<' || m[0] === '&' ? m : `<bdi>${m}</bdi>`);
+const X = t => { const p = lists(t).split('#'); let o = ''; if (p.length % 2 === 0) return lists(t);
+  p.forEach((s, i) => { if (i % 2) { const h = M(s), e = /^[.,;:](?= |<br>|$)/.test(p[i + 1]); if (e && /class="(zch|m zls zbl)/.test(h)) p[i + 1] = p[i + 1].slice(1); o += h; } else o += words(s); }); return o; };
 
 function F(v) { // number -> "3", "-2/3", or a decimal
   if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v) + 0);
@@ -493,7 +536,7 @@ function Scale(el, v) { // take the same thing off both pans until one bag is le
   el.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const k = b.dataset.a; if (k === 'b') { s[1]--; s[3]--; } if (k === 'c') { s[0]--; s[2]--; } if (k === 'a') s = [1, 0, 0, s[3] / s[0]]; if (k === 'r') s = v.slice(); draw(); }; draw();
 }
 function Demo(el, fr) { // a worked example shown picture by picture
-  let i = 0; const draw = () => { const f = fr[i]; el.innerHTML = `<div class="lab"><div class="dm">${f.fig ? Fig({ h: 240, ...f.fig }).html : f.pic || ''}</div><p class="cap">${X(plain(f.s))}</p><div class="dmb"><button class="sec" data-d="-1" ${i ? '' : 'disabled'}>הקודם</button><span>${fr.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span><button class="sec" data-d="1">${i < fr.length - 1 ? 'הבא' : 'שוב'}</button></div></div>`; };
+  let i = 0; const draw = () => { const f = fr[i]; el.innerHTML = `<div class="lab"><div class="dm">${f.fig ? Fig({ h: 240, ...f.fig }).html : f.pic || ''}</div><p class="cap">${X(plain(f.s))}</p><div class="dmb" dir="ltr"><button class="sec" data-d="-1" ${i ? '' : 'disabled'}>← הקודם</button><span>${fr.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span><button class="sec" data-d="1">${i < fr.length - 1 ? 'הבא →' : 'שוב'}</button></div></div>`; };
   el.onclick = e => { const b = e.target.closest('[data-d]'); if (b) { i = (i + +b.dataset.d + fr.length) % fr.length; draw(); } }; el._sw = f => { i = (i + (f ? 1 : fr.length - 1)) % fr.length; draw(); }; draw();
 }
 function Mover(el, mv, done, wrong) { // drag or tap a term across the "=", then choose its sign
@@ -5249,7 +5292,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-say]
 
 // ---------- shell ----------
 const ICON = { map: 'M3 20L21 5M3 20h18M7 17v3M12 12.500V20M17 8.500V20', know: 'M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z', book: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14', sheet: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3', style: 'M12 3a9 9 0 1 0 0 18c2 0 1.500-2.500 1-3.500-.6-1.500.5-2.500 2-2.500h2.500A3.500 3.500 0 0 0 21 11.500C21 6.500 17 3 12 3zM8 11h.01M11 7.500h.01M15.500 8.500h.01' };
-const tabs = on => `<nav class="tab">${[['map', 'המפה'], ['know', 'אני יודעת'], ['book', 'הספר'], ['sheet', 'נוסחאות'], ['style', guest ? 'הדוח' : 'קישוטים']].map(([k, n]) => `<button data-go="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${n}</button>`).join('')}</nav>`;
+const tabs = on => `<nav class="tab" dir="ltr">${[['map', 'המפה'], ['know', 'אני יודעת'], ['book', 'הספר'], ['sheet', 'נוסחאות'], ['style', guest ? 'הדוח' : 'קישוטים']].map(([k, n]) => `<button data-go="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${n}</button>`).join('')}</nav>`;
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
 const gBar = () => guest && PK ? `<button class="gst" data-go="parent"><b>מצב הורה.</b> ככה זה נראה אצלה. מה שעושים כאן לא נשמר אצלה. <u>לדוח</u></button>` : '';
@@ -5260,7 +5303,7 @@ const TABS = ['map', 'know', 'book', 'sheet', 'style'], tabNav = on => { const i
 function toast(t) { document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.innerHTML = X(t); document.body.append(d); setTimeout(() => d.remove(), 2200); }
 const move = f => { const n = f ? nav.next : nav.prev; if (!n) return; slide = f ? 'fwd' : 'rev'; n(); setTimeout(() => { slide = ''; }, 50); };
 const onward = other => () => { const b = app.querySelector('[data-nx]'); if (b) b.click(); else if (other) other(); else toast('קודם פותרות את השאלה, ואז ממשיכות'); };
-{ let s = null; const no = '.grab,.draw,.ink,.pad,input,textarea,.mvw,.kp,.calc,.noswipe';
+{ let s = null; const no = '.grab,.draw,.ink,.pad,input,textarea,.mvw,.noswipe';
   document.addEventListener('touchstart', e => { s = e.touches.length === 1 && !e.target.closest(no) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), el: e.target } : null; }, { passive: true });
   document.addEventListener('touchend', e => { if (!s) return; const p = e.changedTouches[0], x = p.clientX - s.x, y = p.clientY - s.y, q = s; s = null; if (Math.abs(x) < 64 || Math.abs(y) > Math.abs(x) * .55 || Date.now() - q.t > 900) return; for (let n = q.el; n && n !== document.body; n = n.parentNode) if (n._sw) return n._sw(x > 0); if (sheet.hidden) move(x > 0); }, { passive: true }); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) move(b.dataset.mv === '1'); });
@@ -5393,7 +5436,7 @@ function Worksheet(host, lines, q, o, done) {
   let cal = false, copen = false; const cx = host.querySelector('.cx'), cb = host.querySelector('.cb'), tools = () => { cb.hidden = false; cb.textContent = copen ? 'לסגור את המחשבון' : 'מחשבון'; cx.hidden = !copen; kb.hidden = copen; if (copen) Calc(cx, v => { if (on >= 0) { val[on] = v; bad.delete(on); copen = false; tools(); paint(); near(li); } }); };
   cb.onclick = e => { e.stopPropagation(); copen = !copen; tools(); near(copen ? cx : li); };
   const note = h => { let m = li.querySelector('.msg.in'); if (!m) { m = document.createElement('div'); m.className = 'msg in'; m.setAttribute('role', 'status'); li.append(m); } m.innerHTML = h; };
-  const html = (l, f) => { const s = typeof l === 'string' ? l : l.s; let k = 0; return s.replace(/#([^#]+)#/g, (_, m) => (/\[/.test(m) ? '<span class="eqb" dir="ltr">' : '<span>') + M(m.replace(/\[[^\]]+\]/g, () => String.fromCharCode(0xE000 + k++))) + '</span>').replace(/[\uE000-\uE0FF]/g, c => f(c.charCodeAt(0) - 0xE000)); };
+  const html = (l, f) => { const s = typeof l === 'string' ? l : l.s; let k = 0; return lists(s).split('#').map((m, i) => !(i % 2) ? words(m) : (/\[/.test(m) ? `<span class="eqb${((m.includes('=') && wide(m) > 15) || (cut(m, '=').length > 2 && wide(m) > 12)) && /[א-ת]/.test(s) ? ' blk' : ''}" dir="ltr">` : '<span>') + M(m.replace(/\[[^\]]+\]/g, () => String.fromCharCode(0xE000 + k++))) + '</span>').join('').replace(/[\uE000-\uE0FF]/g, c => f(c.charCodeAt(0) - 0xE000)); };
   const show = v => M(v.replace(/√([\d.]+)/, 'sqrt{$1}')).replace(/<\/?bdi[^>]*>/g, ''), isS = b => b === '+' || b === '-';
   const fig = l => l.fig ? Fig({ h: 190, ...l.fig }).html : '';
   const board = () => {
@@ -5522,7 +5565,7 @@ function draft(q) {
 // ---------- a topic: peek, learn, practise, look back ----------
 const build = (g, s) => { seed(s); return g(); };
 function frame(t, s, bar) {
-  show(`<header class="top c-${WORLDS[t.w].c}"><div class="w"><button class="bk" data-go="map" aria-label="חזרה למפה">✕</button><h1>${X(t.t)}</h1><span class="sc">${STAR}<b>${S.stars}</b></span></div><div class="w" style="display:block"><div class="bar" role="img" aria-label="התקדמות בנושא">${bar.map(b => `<i class="${['', 'h', 'f'][b]}"></i>`).join('')}</div></div></header><div class="w body"></div>`);
+  show(`<header class="top c-${WORLDS[t.w].c}"><div class="w"><button class="bk" data-go="map" aria-label="חזרה למפה">✕</button><h1>${X(t.t)}</h1><span class="sc">${STAR}<b>${S.stars}</b></span></div><div class="w" style="display:block"><div class="bar" dir="ltr" role="img" aria-label="התקדמות בנושא">${bar.map(b => `<i class="${['', 'h', 'f'][b]}"></i>`).join('')}</div></div></header><div class="w body"></div>`);
   return $('.body');
 }
 function look(t, i) { // turning back to an explanation without losing her place
@@ -5605,7 +5648,7 @@ const CHAP = [['הנדסה אנליטית', 1, 55], ['משולשים ומרוב�
 const CHAP2 = [['חזרה: משוואות, ישר ופרבולה', 1, 29], ['קדם אנליזה', 30, 82], ['טרנספורמציות', 83, 139], ['נגזרת ומשיק', 140, 178], ['חקירת פונקציה', 179, 225], ['נגזרות נוספות וקיצון מוחלט', 226, 272], ['בעיות קיצון', 273, 306]];
 function book() {
   const B = S.bo || 1, BOOK_ = allB().filter(b => boOf(b) === B), CH = B === 2 ? CHAP2 : CHAP, all = BOOK_.reduce((n, b) => n + b.ex.length, 0), d = BOOK_.reduce((n, b) => n + secDone(b), 0);
-  show(`<div class="head"><div class="w"><h1>תרגילי הספר</h1><p>${all} תרגילים. קוראות את השאלה בספר, ופותרות כאן, שלב אחר שלב. אין צורך במחברת.</p><p><b>${d}</b> מתוך ${all} פתרת</p></div></div><div class="w page">${boPick(B)}<button class="big find">לקפוץ לתרגיל לפי עמוד</button>${CH.filter(c => BOOK_.some(b => { const p = parseInt(b.p); return p >= c[1] && p <= c[2]; })).map(c => { const l = BOOK_.filter(b => { const p = parseInt(b.p); return p >= c[1] && p <= c[2]; }), n = l.reduce((s, b) => s + b.ex.length, 0), dn = l.reduce((s, b) => s + secDone(b), 0); return `<details class="chap" ${S.bc === c[0] || (!CH.some(x => x[0] === S.bc) && c === CH[0]) ? 'open' : ''} data-c="${c[0]}"><summary><h2>${c[0]}</h2><small>עמודים ${c[1]}–${c[2]}, פתרת ${dn} מתוך ${n}</small></summary>${l.map(b => `<section class="f-card"><h3>${X(b.t)}</h3><small>עמודים ${b.p}, פתרת ${secDone(b)} מתוך ${b.ex.length}</small><div class="chips">${b.ex.map((e, i) => { const v = bk(b.id, e[0]); return `<button data-go="book-${b.id}-${i}" class="${v === 2 ? 'ok' : v ? 'mid' : ''}" aria-label="תרגיל ${e[0]}${v ? ', פתרת' : ''}">${String(e[0]).split(' ')[0]}</button>`; }).join('')}</div></section>`).join('')}</details>`; }).join('')}<p class="pv">ירוק: פתרת לבד. צהוב: פתרת בעזרה, שווה לחזור אליו.</p></div>${tabs('book')}`); tabNav('book'); app.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { S.bo = +b.dataset.bo; save(); book(); }); $('.find').onclick = findEx; app.querySelectorAll('.chap').forEach(d => d.addEventListener('toggle', () => { if (d.open && S.bc !== d.dataset.c) { S.bc = d.dataset.c; save(); } }));
+  show(`<div class="head"><div class="w"><h1>תרגילי הספר</h1><p>${all} תרגילים. קוראות את השאלה בספר, ופותרות כאן, שלב אחר שלב. אין צורך במחברת.</p><p><b>${d}</b> מתוך ${all} פתרת</p></div></div><div class="w page">${boPick(B)}<button class="big find">לקפוץ לתרגיל לפי עמוד</button>${CH.filter(c => BOOK_.some(b => { const p = parseInt(b.p); return p >= c[1] && p <= c[2]; })).map(c => { const l = BOOK_.filter(b => { const p = parseInt(b.p); return p >= c[1] && p <= c[2]; }), n = l.reduce((s, b) => s + b.ex.length, 0), dn = l.reduce((s, b) => s + secDone(b), 0); return `<details class="chap" ${S.bc === c[0] || (!CH.some(x => x[0] === S.bc) && c === CH[0]) ? 'open' : ''} data-c="${c[0]}"><summary><h2>${c[0]}</h2><small>עמודים ${c[1]}–${c[2]}, פתרת ${dn} מתוך ${n}</small></summary>${l.map(b => `<section class="f-card"><h3>${X(b.t)}</h3><small>עמודים ${b.p}, פתרת ${secDone(b)} מתוך ${b.ex.length}</small><div class="chips" dir="ltr">${b.ex.map((e, i) => { const v = bk(b.id, e[0]); return `<button data-go="book-${b.id}-${i}" class="${v === 2 ? 'ok' : v ? 'mid' : ''}" aria-label="תרגיל ${e[0]}${v ? ', פתרת' : ''}">${String(e[0]).split(' ')[0]}</button>`; }).join('')}</div></section>`).join('')}</details>`; }).join('')}<p class="pv">ירוק: פתרת לבד. צהוב: פתרת בעזרה, שווה לחזור אליו.</p></div>${tabs('book')}`); tabNav('book'); app.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { S.bo = +b.dataset.bo; save(); book(); }); $('.find').onclick = findEx; app.querySelectorAll('.chap').forEach(d => d.addEventListener('toggle', () => { if (d.open && S.bc !== d.dataset.c) { S.bc = d.dataset.c; save(); } }));
 }
 function bookEx(id, i) {
   const b = allB().find(x => x.id === id), e = b && b.ex[i]; if (!e) return go('book'); keyTo = null;
@@ -5637,7 +5680,7 @@ function findEx() {
     if (ex.length) res.innerHTML = ex.map(h => btn(h, 'big')).join('');
     else if (P === 246 && B === 1) res.innerHTML = `<div class="msg">בספר שלך עמוד 246 חסר: הודפס במקומו עמוד 248 פעם נוספת.</div>${tb}`;
     else if (N && near.length) res.innerHTML = `<p>בעמוד ${P} אין תרגיל ${N}. אולי התכוונת לזה?</p>${near.map(h => btn(h)).join('')}`;
-    else if (on.length) res.innerHTML = `<p>${N ? `בעמוד ${P} לא מצאתי תרגיל ${N}. אלה התרגילים שיש בו:` : `התרגילים בעמוד ${P}:`}</p><div class="chips">${on.map(h => `<button data-go="book-${h.b.id}-${h.i}" aria-label="תרגיל ${h.n}">${h.n}</button>`).join('')}</div>`;
+    else if (on.length) res.innerHTML = `<p>${N ? `בעמוד ${P} לא מצאתי תרגיל ${N}. אלה התרגילים שיש בו:` : `התרגילים בעמוד ${P}:`}</p><div class="chips" dir="ltr">${on.map(h => `<button data-go="book-${h.b.id}-${h.i}" aria-label="תרגיל ${h.n}">${h.n}</button>`).join('')}</div>`;
     else res.innerHTML = `<p>${P > (B === 1 ? 314 : 306) ? `הספר הזה נגמר בעמוד ${B === 1 ? 314 : 306}.` : `בעמוד ${P} אין תרגילים, רק הסבר או תשובות.`}</p>${tb}`;
   };
   p.oninput = n.oninput = draw; el.querySelector('.bsl').onclick = e => { const b = e.target.closest('[data-bo]'); if (!b) return; B = +b.dataset.bo; el.querySelector('.bsl').innerHTML = boPick(B); draw(); }; p.focus({ preventScroll: true });
@@ -5743,10 +5786,10 @@ const wkBars = o => { const top = Math.max(600, ...o.D.map(d => d ? d.s : 0)); r
 function week(n) {
   if (typeof n !== 'number') { const d = wkDue(); n = d === null || d === wkOf(0) ? 0 : wkAny(wkOf(0)) && !wkReady() ? 0 : 1; }
   const a = wkOf(n), any = wkAny(a), [o, P] = any ? wkParts(a) : [null, []];
-  show(`<div class="head"><div class="w"><h1>השבוע של <span class="nm"></span></h1><p>${wkName(a)}</p></div></div><div class="w page"><div class="row"><button class="sec wb">שבוע קודם</button>${n ? '<button class="sec wf">שבוע הבא</button>' : ''}</div>
+  show(`<div class="head"><div class="w"><h1>השבוע של <span class="nm"></span></h1><p>${wkName(a)}</p></div></div><div class="w page"><div class="row" dir="ltr"><button class="sec wb" dir="rtl">שבוע קודם ←</button>${n ? '<button class="sec wf" dir="rtl">→ שבוע הבא</button>' : ''}</div>
   ${any ? `${wkBars(o)}${wkBoxes(P)}
   <p class="pv">זה בדיוק מה שיישלח להורה, ורק כשלוחצים כאן.</p><button class="big wa">לשלוח להורה בוואטסאפ</button><button class="sec cy">להעתיק את ההודעה</button>` : say('בשבוע הזה עוד אין מה לסכם. אחרי שתפתרי כמה שאלות, הסיכום ייבנה כאן לבד.')}</div>${tabs('know')}`);
-  app.querySelector('.nm').textContent = S.name; nav = { prev: () => go('know') }; $('.wb').onclick = () => week(n + 1); if (n) $('.wf').onclick = () => week(n - 1); if (!any) return;
+  app.querySelector('.nm').textContent = S.name; nav = { prev: () => week(n + 1), next: n ? () => week(n - 1) : () => toast('זה השבוע האחרון') }; $('.wb').onclick = () => week(n + 1); if (n) $('.wf').onclick = () => week(n - 1); if (!any) return;
   const msg = `*השבוע של ${S.name} בבקו עלייה* (${wkName(a)})\n\n` + P.map(([h, l]) => `*${h}*\n${l.map(x => '• ' + flat(x)).join('\n')}`).join('\n\n'), sent = () => { if (dayS(a) > (S.wk || '')) { S.wk = dayS(a); save(); } };
   $('.wa').onclick = () => { sent(); window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
   $('.cy').onclick = () => { const no = () => { const el = openSheet('<h2>ההודעה</h2><p class="tx">לסמן הכול ולהעתיק:</p><textarea class="in" rows="9" readonly></textarea>'); el.querySelector('textarea').value = msg; el.querySelector('textarea').select(); }; try { navigator.clipboard.writeText(msg).then(() => { sent(); toast('ההודעה הועתקה.'); }, no); } catch (e) { no(); } };
@@ -5790,11 +5833,11 @@ function parView(kid, when, uid, n = 0) {
     const bar = (l, d) => `<div class="pbar"><i style="width:${Math.round(100 * d / l)}%"></i></div>`;
     html = `<div class="head" data-parent><div class="w"><h1>ההתקדמות של <span class="nm"></span></h1><p>עודכן ${w.toDateString() === new Date().toDateString() ? 'היום' : 'ב' + w.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} בשעה ${clock(when)}</p></div></div><div class="w page">
     <div class="stat"><div class="c-leaf"><b>${dn.length}</b>${dn.length === 1 ? 'נושא שהיא יודעת' : 'נושאים שהיא יודעת'}, מתוך ${TOPICS.length}</div><div class="c-sun"><b>${Object.keys(kid.bk || {}).length}</b>תרגילים מהספר</div></div>${now ? `<p class="tx">עכשיו היא לומדת: <b>${X(now.t)}</b></p><button class="big" data-go="topic-${now.id}">לפתוח את הנושא וללמוד יחד</button>` : ''}<button class="sec" data-go="map">לראות את האפליקציה כמו ${kid.name ? '<span class="nm"></span>' : 'שהיא רואה'}</button>
-    <h2>${n === 0 ? 'השבוע' : n === 1 ? 'שבוע שעבר' : 'שבוע קודם'}</h2><p class="pv" style="text-align:start">${wkName(a)}</p><div class="row"><button class="sec wb">שבוע קודם</button>${n ? '<button class="sec wf">שבוע הבא</button>' : ''}</div>${any ? wkBars(o) + wkBoxes(P) : '<div class="msg">בשבוע הזה עוד לא נרשמה למידה.</div>'}
+    <h2>${n === 0 ? 'השבוע' : n === 1 ? 'שבוע שעבר' : 'שבוע קודם'}</h2><p class="pv" style="text-align:start">${wkName(a)}</p><div class="row" dir="ltr"><button class="sec wb" dir="rtl">שבוע קודם ←</button>${n ? '<button class="sec wf" dir="rtl">→ שבוע הבא</button>' : ''}</div>${any ? wkBars(o) + wkBoxes(P) : '<div class="msg">בשבוע הזה עוד לא נרשמה למידה.</div>'}
     <h2>כל הדרך</h2>${[1, 2].map(b => `<details class="chap" ${b === (kid.bo || 1) ? 'open' : ''}><summary><h2>${BN[b]}</h2><small>${dn.filter(t => boOf(t) === b).length} מתוך ${TOPICS.filter(t => boOf(t) === b).length} נושאים</small></summary>${WORLDS.map((x, i) => { if ((x.bo || 1) !== b) return ''; const l = TOPICS.filter(t => t.w === i), d = l.filter(t => isDone(t.id)); return `<details class="pw"><summary><b>${x.n}</b><small>${d.length} מתוך ${l.length}</small></summary><div class="tks">${l.map(t => { const q = kid.top[t.id], on = q && q.ph !== 'tease'; return `<button class="tk ${isDone(t.id) ? 'ok' : ''}" data-go="topic-${t.id}"><i>${isDone(t.id) ? '✓' : ''}</i><span><b>${X(t.t)}</b><small>${isDone(t.id) ? (q.weak ? 'למדה, שווה חזרה' : 'יודעת') : on ? 'באמצע' : 'עוד לא התחילה'}</small></span></button>`; }).join('')}</div></details>${bar(l.length, d.length)}`; }).join('')}</details>`).join('')}
     <button class="big rfr">לרענן</button><div class="links"><button class="lo">התנתקות</button><button data-go="start">לאפליקציה עצמה</button></div></div>`;
   } finally { S = mine; }
-  show(html + tabs('style')); app.querySelectorAll('.nm').forEach(e => { e.textContent = name; }); nav = {}; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parent(uid, 1); $('.lo').onclick = () => BK.logout();
+  show(html + tabs('style')); app.querySelectorAll('.nm').forEach(e => { e.textContent = name; }); nav = { prev: () => parView(kid, when, uid, n + 1), next: n ? () => parView(kid, when, uid, n - 1) : null }; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parent(uid, 1); $('.lo').onclick = () => BK.logout();
 }
 
 // ---------- what I know, formulas, decorations ----------
