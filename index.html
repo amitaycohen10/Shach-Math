@@ -135,14 +135,15 @@ html,body{overscroll-behavior-x:none}
 /* weekly summary */
 .wkb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;background:var(--soft);border-radius:22px;padding:14px 10px 10px}.wkb div{display:grid;justify-items:center;gap:5px}.wkb small{font-size:13px;color:var(--mut);white-space:nowrap}.wkb i{width:70%;border-radius:8px 8px 4px 4px;background:var(--line)}.wkb i.on{background:var(--main)}
 .wks h2{font-size:21px}.wks ul{margin:0;padding-inline-start:20px;display:grid;gap:6px}.wks li::marker{color:var(--main)}
-.pbar{height:12px;border-radius:8px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;border-radius:8px;background:var(--main)}.pw{display:grid;gap:5px;margin-top:12px}.pw>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.pbar{height:12px;border-radius:8px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;border-radius:8px;background:var(--main)}.pw{margin-top:12px}.pw>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;border-radius:12px}.pw>summary::before{content:'›';color:var(--main);font-weight:700;transform:rotate(180deg)}.pw>summary b{flex:1}.pw[open]>summary::before{transform:rotate(90deg)}.pw .tks{padding:4px 0 10px}
+.gst{display:block;width:100%;background:#ffc93c;color:#23204a;text-align:center;padding:9px 14px;font-size:15px;line-height:1.35}
 </style>
 </head>
 <body>
 <div id="inst" hidden><span></span><button class="go">התקנה</button><button class="no" aria-label="סגירה">לא עכשיו</button></div>
 <script>
 {
-const CFG={apiKey:"AIzaSyA4HSN0QWBiOaNb0mTLwANyqkb7RTybdzk",authDomain:"loz-and-mecimot.firebaseapp.com",projectId:"loz-and-mecimot",storageBucket:"loz-and-mecimot.firebasestorage.app",messagingSenderId:"390355883230",appId:"1:390355883230:web:ca59e00e7bb48e44ac5e4f"};
+const CFG={apiKey:"AIzaSyDXRDLDBKgeVSNHZBM0sbxRirEs3Ls9lGc",authDomain:"shach-math.firebaseapp.com",projectId:"shach-math",storageBucket:"shach-math.firebasestorage.app",messagingSenderId:"647642588553",appId:"1:647642588553:web:22529dee81a18c89082d58"};
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-',load=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
 const G=window.BK={user:null,denied:false};
 G.ready=(async()=>{await load(V+'app-compat.js');await Promise.all([load(V+'auth-compat.js'),load(V+'firestore-compat.js')]);firebase.initializeApp(CFG,'math');const app=firebase.app('math');G.auth=app.auth();G.fs=app.firestore();
@@ -5170,6 +5171,10 @@ const KEY = 'bekav-aliya-1', $ = s => document.querySelector(s), app = $('#app')
 const fresh = () => ({ v: 1, ep: 1, name: '', stars: 0, top: {}, err: {}, bk: {}, rev: '', skin: '', hat: '', q: 0 });
 let S = fresh(), sync = null, cloud = null, noCloud = false, sit = 0; // sit: questions answered in this sitting
 try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = { ...fresh(), ...j }; } catch (e) {}
+// A parent looks around in a copy of the child's app: nothing done there is saved anywhere.
+const PKEY = 'bekav-parent', GKEY = 'bekav-guest', sess = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k) || ''; if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} return ''; };
+const parId = () => { try { return localStorage.getItem(PKEY) || ''; } catch (e) { return ''; } }, isPar = h => h.startsWith('parent'); { const h = location.hash.slice(1); if (h === 'start') sess(GKEY, ''); }
+const guest = (h => isPar(h) || (h !== 'start' && !!sess(GKEY)) || (!S.name && !h && !!parId()))(location.hash.slice(1)); let PK = null; if (guest) { sess(GKEY, '1'); S = fresh(); }
 const rank = t => !t ? 0 : t.done ? 1000 + (t.seen || 0) / 1e14 : ({ tease: 1, learn: 10 + (t.st || 0), prac: 100 + (t.lv || 0) * 10, re: 200 }[t.ph] || 0);
 function merge(a, b) { // two devices: keep the further progress of each topic
   if ((a.ep || 1) !== (b.ep || 1)) return (a.ep || 1) > (b.ep || 1) ? a : b;
@@ -5190,9 +5195,9 @@ function jot(t, q, r) { // one question answered
   const l = dayLog(), x = l.r[t.id] = l.r[t.id] || [0, 0]; l.n++; if (r.clean) l.c++; x[0]++; if (r.fail) x[1]++;
 }
 const slipLog = k => { const l = dayLog(); l.e[k] = (l.e[k] || 0) + 1; };
-{ let at = 0; const tick = () => { const n = Date.now(), g = n - at; at = n; if (S.name && g > 0 && g < 18e4) dayLog().s += g / 1000; }; for (const e of ['pointerdown', 'keydown', 'scroll']) addEventListener(e, tick, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.name && S.log) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } else at = 0; }); }
-let timer; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (sync) { clearTimeout(timer); timer = setTimeout(() => sync(), 2500); } };
+{ let at = 0; const tick = () => { const n = Date.now(), g = n - at; at = n; if (!guest && S.name && g > 0 && g < 18e4) dayLog().s += g / 1000; }; for (const e of ['pointerdown', 'keydown', 'scroll']) addEventListener(e, tick, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!guest && S.name && S.log) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } else at = 0; }); }
+let timer; const save = () => { if (guest) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (sync) { clearTimeout(timer); timer = setTimeout(() => sync(), 2500); } };
 const skin = () => { if (S.skin) document.documentElement.dataset.skin = S.skin; else delete document.documentElement.dataset.skin; };
 const tp = id => S.top[id] || (S.top[id] = { ph: 'tease', st: 0, lv: 1, s: 0, seed: newSeed(), tz: newSeed() });
 const topic = id => TOPICS.find(t => t.id === id);
@@ -5244,10 +5249,11 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-say]
 
 // ---------- shell ----------
 const ICON = { map: 'M3 20L21 5M3 20h18M7 17v3M12 12.500V20M17 8.500V20', know: 'M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z', book: 'M12 6c-2-1.500-5-2-8-2v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14', sheet: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3', style: 'M12 3a9 9 0 1 0 0 18c2 0 1.500-2.500 1-3.500-.6-1.500.5-2.500 2-2.500h2.500A3.500 3.500 0 0 0 21 11.500C21 6.500 17 3 12 3zM8 11h.01M11 7.500h.01M15.500 8.500h.01' };
-const tabs = on => `<nav class="tab">${[['map', 'המפה'], ['know', 'אני יודעת'], ['book', 'הספר'], ['sheet', 'נוסחאות'], ['style', 'קישוטים']].map(([k, n]) => `<button data-go="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${n}</button>`).join('')}</nav>`;
+const tabs = on => `<nav class="tab">${[['map', 'המפה'], ['know', 'אני יודעת'], ['book', 'הספר'], ['sheet', 'נוסחאות'], ['style', guest ? 'הדוח' : 'קישוטים']].map(([k, n]) => `<button data-go="${k}" class="${k === on ? 'on' : ''}"${k === on ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${n}</button>`).join('')}</nav>`;
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
-function show(html) { hush(); app.innerHTML = html; app.className = slide; slide = ''; nav = {}; window.scrollTo(0, 0); }
+const gBar = () => guest && PK ? `<button class="gst" data-go="parent"><b>מצב הורה.</b> ככה זה נראה אצלה. מה שעושים כאן לא נשמר אצלה. <u>לדוח</u></button>` : '';
+function show(html) { hush(); app.innerHTML = (html.includes('data-parent') ? '' : gBar()) + html; app.className = slide; slide = ''; nav = {}; window.scrollTo(0, 0); }
 // ---------- swiping: right goes forward, left goes back ----------
 let nav = {}, slide = '';
 const TABS = ['map', 'know', 'book', 'sheet', 'style'], tabNav = on => { const i = TABS.indexOf(on); nav = { next: TABS[i + 1] && (() => go(TABS[i + 1])), prev: i ? () => go(TABS[i - 1]) : null }; };
@@ -5262,7 +5268,8 @@ const arrows = (a, b) => `<div class="nv" dir="ltr"><button data-mv="0"><span>�
 const near = el => setTimeout(() => { el.style.scrollMarginTop = (GX && GX.host.isConnected && !GX.host.contains(el) ? GX.host.offsetHeight + 10 : 8) + 'px'; el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }, 60);
 function route() {
   sheet.hidden = true;
-  const h = location.hash.slice(1); if (h.startsWith('parent') || (!S.name && !h && parId())) return parent(h.slice(7));
+  const h = location.hash.slice(1); if (guest ? h === 'start' : isPar(h)) return location.reload();
+  if (guest && (!PK || !h || isPar(h) || h === 'style' || h === 'week')) return parent(isPar(h) ? h.slice(7) : '');
   if (!S.name) return hello();
   if (h.startsWith('topic-') && topic(h.slice(6))) return lesson(h.slice(6));
   const bm = h.match(/^book-(\w+)-(\d+)$/); if (bm) return bookEx(bm[1], +bm[2]);
@@ -5282,17 +5289,21 @@ function scene(pr) { // the hill climb: the companion stands on the line at y=mx
 function hello() {
   show(`<div class="hero">${scene(0)}</div><div class="w page"><h1>בקו עלייה</h1><p class="tx">כאן לומדות מתמטיקה מההתחלה, צעד קטן בכל פעם. אין ציונים, אין שעון, וטעות היא פשוט חלק מהדרך.</p><p class="tx">זה פיצי, הנקודה שתלך איתך.</p><label for="nm"><b>איך לקרוא לך?</b></label><input class="in" id="nm" maxlength="20" autocomplete="off" placeholder="שם או כינוי"><button class="big" id="st">יוצאות לדרך</button></div>`);
   const f = () => { const n = $('#nm').value.trim(); if (!n) { $('#nm').focus(); return; } S.name = n; save(); go('topic-' + TOPICS[0].id); };
+  if (window.BK) { app.querySelector('.w.page').insertAdjacentHTML('beforeend', '<div class="links"><button class="hg">כבר התחלתי, כניסה עם גוגל</button><button data-go="parent">אני הורה</button></div>'); $('.hg').onclick = () => BK.user ? toast('את כבר מחוברת. אפשר לכתוב שם ולהתחיל.') : gLogin(); }
   $('#st').onclick = f; $('#nm').onkeydown = e => { if (e.key === 'Enter') f(); };
 }
+const gLogin = () => window.BK && BK.login().catch(e => toast(e.code === 'offline' || /network/.test(e.code) ? 'אין חיבור לאינטרנט כרגע.' : /popup-closed|cancelled/.test(e.code) ? 'הכניסה בוטלה.' : 'הכניסה לא הצליחה. כדאי לנסות שוב.'));
+const gPaint = () => { if (window.BK && !guest) BK.ready.then(ok => { const g = $('.gcard'); if (g) g.hidden = !ok || !!BK.user; }); };
 function home() {
   const all = done(), d = all.filter(t => boOf(t) === (S.bo || 1)), n = nextT(), started = n && S.top[n.id] && S.top[n.id].ph !== 'tease', warmUp = all.length && S.rev !== today();
   show(`<header class="hero">${scene(d.length / TL().length)}<div class="hi"><h1></h1><p>${d.length ? `כבר ${d.length === 1 ? 'נושא אחד' : d.length + ' נושאים'} מאחורייך` : 'הדרך מתחילה כאן'}</p></div></header>
   <div class="w go">${boPick(S.bo || 1)}${warmUp ? `<button class="big" data-go="warm">חימום קצר<small>${Math.min(3, all.length + 1)} שאלות על מה שכבר למדת</small></button>` : ''}${n ? `<button class="${warmUp ? 'sec' : 'big'}" data-go="topic-${n.id}">${started ? 'ממשיכות' : d.length ? 'הנושא הבא' : 'מתחילות'}: ${X(n.t)}</button>` : `<div class="msg good"><b class="t">הגעת לפסגה!</b>סיימת את כל הנושאים. אפשר לחזור לכל אחד מהם.</div>`}</div>
+  <div class="w gcard" hidden style="padding-bottom:14px"><button class="tk"><i>G</i><span><b>לשמור את ההתקדמות</b><small>כניסה עם גוגל, פעם אחת. ככה שום דבר לא נמחק</small></span></button></div>
   <div class="w quick"><button class="qk find">${QI('M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.500 14.500L20 20')}<b>נתקעתי בתרגיל</b><small>קפיצה לפי עמוד ומספר</small></button><button class="qk" data-go="exam">${QI('M5 5h14v15H5zM5 9.500h14M9 3v4M15 3v4M9 14.500l2 2 4-4')}<b>${exOn() ? 'המבחן שלי' : 'יש לי מבחן'}</b><small>${exOn() ? exWhen() : 'תוכנית קצרה לכל יום'}</small></button></div>
-  ${parId() ? `<div class="w" style="padding-bottom:18px"><button class="tk" data-go="parent"><i>↗</i><span><b>מצב ההורה</b><small>לראות את ההתקדמות של הילדה</small></span></button></div>` : ''}${wkReady() ? `<div class="w" style="padding-bottom:18px"><button class="tk" data-go="week"><i>✉</i><span><b>הסיכום השבועי שלך מוכן</b><small>לראות מה עשית השבוע, ולשלוח להורה</small></span></button></div>` : ''}
+  ${!guest && parId() ? `<div class="w" style="padding-bottom:18px"><button class="tk" data-go="parent"><i>↗</i><span><b>מצב ההורה</b><small>לראות את ההתקדמות של הילדה</small></span></button></div>` : ''}${!guest && wkReady() ? `<div class="w" style="padding-bottom:18px"><button class="tk" data-go="week"><i>✉</i><span><b>הסיכום השבועי שלך מוכן</b><small>לראות מה עשית השבוע, ולשלוח להורה</small></span></button></div>` : ''}
   ${S.tip ? '' : '<div class="w" style="padding-bottom:18px"><p class="pv">אפשר להחליק בכל מסך: ימינה קדימה, שמאלה אחורה</p></div>'}
   ${WORLDS.map((w, i) => { if ((w.bo || 1) !== (S.bo || 1)) return ''; const l = TOPICS.filter(t => t.w === i), dn0 = l.filter(t => S.top[t.id] && S.top[t.id].done).length; return `<details class="world c-${w.c}" data-w="${i}" ${n && n.w === i ? 'open' : ''}><summary class="w"><h2>${w.n}</h2><p>${w.s}</p><b class="wc">${dn0} מתוך ${l.length}</b></summary><div class="w"><ul>${l.map((t, k) => { const s = S.top[t.id], dn = s && s.done; return `<li style="--i:${k}"><button class="st ${dn ? 'done' : ''} ${t === n ? 'now' : ''}" data-go="topic-${t.id}"><span class="nd">${dn ? '✓' : TL().indexOf(t) + 1}</span><span><b>${X(t.t)}</b><small>${dn ? (s.weak ? 'שווה רענון קטן' : 'אצלך!') : s && s.ph !== 'tease' ? 'באמצע' : t.pages ? 'בספר: עמ׳ ' + t.pages : 'בסיס'}</small></span></button></li>`; }).join('')}</ul></div></details>`; }).join('')}${tabs('map')}`);
-  $('.hi h1').textContent = 'היי ' + S.name; tabNav('map'); $('.find').onclick = findEx; app.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { S.bo = +b.dataset.bo; save(); home(); });
+  $('.hi h1').textContent = 'היי ' + S.name; tabNav('map'); $('.find').onclick = findEx; $('.gcard button').onclick = gLogin; gPaint(); app.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { S.bo = +b.dataset.bo; save(); home(); });
 }
 
 // ---------- asking a question ----------
@@ -5743,14 +5754,13 @@ function week(n) {
 
 // ---------- a parent looks in from their own Google account ----------
 // The learner names one address. Her account then keeps a small report beside the backup, and only that address may read it (a rule in Firebase checks this).
-const PKEY = 'bekav-parent', parId = () => { try { return localStorage.getItem(PKEY) || ''; } catch (e) { return ''; } };
-const reportOf = () => JSON.stringify({ name: S.name, stars: S.stars, q: S.q, bo: S.bo || 1, cur: S.cur || '', log: S.log || {}, exam: S.exam || null, bk: Object.keys(S.bk || {}).length, top: Object.fromEntries(Object.entries(S.top).filter(x => x[1].ph !== 'tease').map(([k, t]) => [k, { ph: t.ph, done: t.done ? 1 : 0, weak: t.weak ? 1 : 0 }])) });
+const reportOf = () => JSON.stringify({ ...S, par: undefined, parAt: undefined });
 function parUI() {
   const old = app.querySelector('.par'); if (old) old.remove(); const at = app.querySelector('details.chap'); if (!at) return; const d = document.createElement('section'); d.className = 'par'; d.style.cssText = 'display:grid;gap:12px'; at.before(d);
   const link = () => location.href.split(/[?#]/)[0] + '#parent-' + cloud.id;
   if (!cloud) { d.innerHTML = `<h2>הורה שרואה את ההתקדמות</h2><p class="tx">${noCloud ? 'כדי שהורה יוכל לראות מהטלפון שלו, צריך קודם כניסה עם גוגל כאן למעלה.' : 'בודקת את החיבור...'}</p>`; if (!noCloud) setTimeout(() => { if (d.isConnected) parUI(); }, 1500); return; }
   if (S.par) {
-    d.innerHTML = `<h2>הורה שרואה את ההתקדמות</h2><p class="tx"><b dir="ltr" class="pm"></b> יכול לראות: ימים וזמן למידה, נושאים שלמדת, מה קשה ומתי המבחן. לא רואים את התשובות עצמן.</p><p class="pv ps"></p><button class="big pl">לשלוח להורה את הקישור</button><button class="sec px">להפסיק לשתף</button>`;
+    d.innerHTML = `<h2>הורה שרואה את ההתקדמות</h2><p class="tx"><b dir="ltr" class="pm"></b> יכול לראות את כל ההתקדמות שלך: זמן למידה, מה למדת, מה קשה ומתי המבחן. אפשר גם לפתוח שם כל נושא ותרגיל וללמוד יחד. שום דבר לא ישתנה אצלך.</p><p class="pv ps"></p><button class="big pl">לשלוח להורה את הקישור</button><button class="sec px">להפסיק לשתף</button>`;
     d.querySelector('.pm').textContent = S.par; d.querySelector('.ps').textContent = cloud.par === false ? 'העדכון האחרון להורה לא הצליח. ננסה שוב אחרי התשובה הבאה.' : 'מתעדכן לבד אחרי כל תשובה.';
     d.querySelector('.pl').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`כאן רואים איך אני מתקדמת במתמטיקה. נכנסים עם ${S.par}:\n${link()}`), '_blank');
     d.querySelector('.px').onclick = () => { S.par = ''; S.parAt = Date.now(); save(); cloud.report().then(ok => toast(ok ? 'השיתוף הופסק.' : 'אין חיבור כרגע. השיתוף ייפסק כשיחזור האינטרנט.')); parUI(); }; return;
@@ -5758,18 +5768,19 @@ function parUI() {
   d.innerHTML = '<h2>הורה שרואה את ההתקדמות</h2><p class="tx">כותבים כאן את המייל של ההורה, פעם אחת. ההורה נכנס עם המייל שלו ורואה מה למדת, בלי שתצטרכי לשלוח.</p><input class="in" type="email" dir="ltr" aria-label="המייל של ההורה" placeholder="name@gmail.com" autocomplete="off"><button class="sec pa">לאשר את ההורה הזה</button>';
   d.querySelector('.pa').onclick = async e => { const m = d.querySelector('input').value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return toast('המייל לא שלם. כדאי לבדוק אותו שוב.'); e.target.disabled = true; S.par = m; S.parAt = Date.now(); save(); cloud.par = await cloud.report(); parUI(); };
 }
-function parent(id) { // what the parent sees: always her saved report, never this phone's own progress
-  const uid = /^[\w-]{6,}$/.test(id) ? id : parId(), box = b => { show(`<div class="head"><div class="w"><h1>מבט להורה</h1></div></div><div class="w page">${b}</div>`); nav = {}; }, own = '<div class="links"><button data-go="start">זו לא הכניסה שלי, אני התלמידה</button></div>', here = () => location.hash.startsWith('#parent') || (!location.hash && !S.name);
+function parent(id, force) { // what the parent sees: always her saved report, never this phone's own progress
+  const uid = /^[\w-]{6,}$/.test(id) ? id : parId(), box = b => { show(`<div class="head" data-parent><div class="w"><h1>מבט להורה</h1></div></div><div class="w page">${b}</div>`); nav = {}; }, own = '<div class="links"><button data-go="start">זו לא הכניסה שלי, אני התלמידה</button></div>', here = () => true;
+  if (PK && !force && PK.uid === uid) { S = { ...fresh(), ...JSON.parse(PK.data) }; return parView(PK.kid, PK.when, uid); }
   if (!uid) return box('<p class="tx">כדי להתחיל, פותחים את הקישור שנשלח מהאפליקציה של הילדה: קישוטים, ואז "הורה שרואה את ההתקדמות".</p><button class="sec" data-go="start">לאפליקציה</button>');
   box('<p class="tx">רגע, מביאים את ההתקדמות...</p>');
-  const again = t => { box(`<div class="msg">${t}</div><button class="big rfr">לנסות שוב</button>${own}`); $('.rfr').onclick = () => parent(uid); };
+  const again = t => { box(`<div class="msg">${t}</div><button class="big rfr">לנסות שוב</button>${own}`); $('.rfr').onclick = () => parent(uid, 1); };
   (async () => {
     const B = window.BK; if (!B || !await B.ready) { if (here()) again('אין חיבור לאינטרנט כרגע.'); return; } if (!here()) return;
     if (!B.user) { box(`<p class="tx">נכנסים עם חשבון הגוגל שנרשם אצל הילדה כהורה.</p><button class="big gi">כניסה עם גוגל</button>${own}`); $('.gi').onclick = () => { try { localStorage.setItem(PKEY, uid); } catch (e) {} B.login().catch(e => toast(/popup-closed|cancelled/.test(e.code) ? 'הכניסה בוטלה.' : 'הכניסה לא הצליחה. כדאי לנסות שוב.')); }; return; }
     let j = null, code = ''; try { const s = await B.fs.collection('users').doc(uid).collection('math').doc('report').get(); if (s.exists && s.data().v === 1 && s.data().data) j = s.data(); } catch (e) { code = e.code || 'x'; } if (!here()) return;
     if (!j && code && code !== 'permission-denied') return again('לא הצלחנו להביא את ההתקדמות. כדאי לבדוק את החיבור לאינטרנט.');
-    if (!j) { box(`<div class="msg"><b class="t">אין כרגע גישה עם המייל הזה</b><span class="em" dir="ltr"></span></div><p class="tx">צריך לבדוק שהמייל הזה בדיוק רשום אצל הילדה, במסך הקישוטים, תחת "הורה שרואה את ההתקדמות".</p><button class="big rfr">לנסות שוב</button><button class="sec lo">כניסה עם חשבון אחר</button>${own}`); $('.em').textContent = B.user.email || ''; $('.rfr').onclick = () => parent(uid); $('.lo').onclick = () => B.logout(); return; }
-    try { localStorage.setItem(PKEY, uid); } catch (e) {} let kid; try { kid = { ...fresh(), ...JSON.parse(j.data) }; } catch (e) { return again('הנתונים לא נטענו.'); } parView(kid, +j.when, uid);
+    if (!j) { box(`<div class="msg"><b class="t">אין כרגע גישה עם המייל הזה</b><span class="em" dir="ltr"></span></div><p class="tx">צריך לבדוק שהמייל הזה בדיוק רשום אצל הילדה, במסך הקישוטים, תחת "הורה שרואה את ההתקדמות".</p><button class="big rfr">לנסות שוב</button><button class="sec lo">כניסה עם חשבון אחר</button>${own}`); $('.em').textContent = B.user.email || ''; $('.rfr').onclick = () => parent(uid, 1); $('.lo').onclick = () => B.logout(); return; }
+    try { localStorage.setItem(PKEY, uid); } catch (e) {} let kid; try { kid = { ...fresh(), ...JSON.parse(j.data) }; } catch (e) { return again('הנתונים לא נטענו.'); } PK = { kid, when: +j.when, uid, data: j.data }; S = { ...fresh(), ...JSON.parse(j.data) }; skin(); const h = location.hash.slice(1); if (!h || isPar(h) || h === 'style' || h === 'week') parView(kid, +j.when, uid); else route();
   })();
 }
 function parView(kid, when, uid, n = 0) {
@@ -5777,13 +5788,13 @@ function parView(kid, when, uid, n = 0) {
   try {
     const a = wkOf(n), any = wkAny(a), [o, P] = any ? wkParts(a) : [null, []], w = new Date(when), dn = done(), now = TOPICS.find(t => t.id === kid.cur && !isDone(t.id));
     const bar = (l, d) => `<div class="pbar"><i style="width:${Math.round(100 * d / l)}%"></i></div>`;
-    html = `<div class="head"><div class="w"><h1>ההתקדמות של <span class="nm"></span></h1><p>עודכן ${w.toDateString() === new Date().toDateString() ? 'היום' : 'ב' + w.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} בשעה ${clock(when)}</p></div></div><div class="w page">
-    <div class="stat"><div class="c-leaf"><b>${dn.length}</b>${dn.length === 1 ? 'נושא שהיא יודעת' : 'נושאים שהיא יודעת'}, מתוך ${TOPICS.length}</div><div class="c-sun"><b>${+kid.bk || 0}</b>תרגילים מהספר</div></div>${now ? `<p class="tx">עכשיו היא לומדת: <b>${X(now.t)}</b></p>` : ''}
+    html = `<div class="head" data-parent><div class="w"><h1>ההתקדמות של <span class="nm"></span></h1><p>עודכן ${w.toDateString() === new Date().toDateString() ? 'היום' : 'ב' + w.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} בשעה ${clock(when)}</p></div></div><div class="w page">
+    <div class="stat"><div class="c-leaf"><b>${dn.length}</b>${dn.length === 1 ? 'נושא שהיא יודעת' : 'נושאים שהיא יודעת'}, מתוך ${TOPICS.length}</div><div class="c-sun"><b>${Object.keys(kid.bk || {}).length}</b>תרגילים מהספר</div></div>${now ? `<p class="tx">עכשיו היא לומדת: <b>${X(now.t)}</b></p><button class="big" data-go="topic-${now.id}">לפתוח את הנושא וללמוד יחד</button>` : ''}<button class="sec" data-go="map">לראות את האפליקציה כמו ${kid.name ? '<span class="nm"></span>' : 'שהיא רואה'}</button>
     <h2>${n === 0 ? 'השבוע' : n === 1 ? 'שבוע שעבר' : 'שבוע קודם'}</h2><p class="pv" style="text-align:start">${wkName(a)}</p><div class="row"><button class="sec wb">שבוע קודם</button>${n ? '<button class="sec wf">שבוע הבא</button>' : ''}</div>${any ? wkBars(o) + wkBoxes(P) : '<div class="msg">בשבוע הזה עוד לא נרשמה למידה.</div>'}
-    <h2>כל הדרך</h2>${[1, 2].map(b => `<details class="chap" ${b === (kid.bo || 1) ? 'open' : ''}><summary><h2>${BN[b]}</h2><small>${dn.filter(t => boOf(t) === b).length} מתוך ${TOPICS.filter(t => boOf(t) === b).length} נושאים</small></summary>${WORLDS.map((x, i) => { if ((x.bo || 1) !== b) return ''; const l = TOPICS.filter(t => t.w === i), d = l.filter(t => isDone(t.id)); return `<div class="pw"><div><b>${x.n}</b><small>${d.length} מתוך ${l.length}</small></div>${bar(l.length, d.length)}</div>`; }).join('')}</details>`).join('')}
+    <h2>כל הדרך</h2>${[1, 2].map(b => `<details class="chap" ${b === (kid.bo || 1) ? 'open' : ''}><summary><h2>${BN[b]}</h2><small>${dn.filter(t => boOf(t) === b).length} מתוך ${TOPICS.filter(t => boOf(t) === b).length} נושאים</small></summary>${WORLDS.map((x, i) => { if ((x.bo || 1) !== b) return ''; const l = TOPICS.filter(t => t.w === i), d = l.filter(t => isDone(t.id)); return `<details class="pw"><summary><b>${x.n}</b><small>${d.length} מתוך ${l.length}</small></summary><div class="tks">${l.map(t => { const q = kid.top[t.id], on = q && q.ph !== 'tease'; return `<button class="tk ${isDone(t.id) ? 'ok' : ''}" data-go="topic-${t.id}"><i>${isDone(t.id) ? '✓' : ''}</i><span><b>${X(t.t)}</b><small>${isDone(t.id) ? (q.weak ? 'למדה, שווה חזרה' : 'יודעת') : on ? 'באמצע' : 'עוד לא התחילה'}</small></span></button>`; }).join('')}</div></details>${bar(l.length, d.length)}`; }).join('')}</details>`).join('')}
     <button class="big rfr">לרענן</button><div class="links"><button class="lo">התנתקות</button><button data-go="start">לאפליקציה עצמה</button></div></div>`;
   } finally { S = mine; }
-  show(html); $('.nm').textContent = name; nav = {}; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parent(uid); $('.lo').onclick = () => BK.logout();
+  show(html + tabs('style')); app.querySelectorAll('.nm').forEach(e => { e.textContent = name; }); nav = {}; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parent(uid, 1); $('.lo').onclick = () => BK.logout();
 }
 
 // ---------- what I know, formulas, decorations ----------
@@ -5792,7 +5803,7 @@ function know() {
   const d = done(), tips = Object.entries(S.err).filter(e => e[1] >= 2 && TIPS[e[0]]).sort((a, b) => b[1] - a[1]).slice(0, 3);
   show(`<div class="head"><div class="w"><h1>מה אני כבר יודעת</h1></div></div><div class="w page"><div class="stat"><div class="c-leaf"><b>${d.length}</b>${d.length === 1 ? 'נושא אצלך' : 'נושאים אצלך'}, מתוך ${TOPICS.length}</div><div class="c-sun"><b>${S.q}</b>תשובות שפתרת</div></div>
   ${d.length ? `<h2>אני יודעת...</h2><ul class="can">${d.slice().reverse().map(t => `<li>${TICK}<span>${X(t.can)}</span></li>`).join('')}</ul>` : say('כאן תיבנה הרשימה של כל מה שאת יודעת. אחרי הנושא הראשון כבר תהיה בה שורה.')}
-  ${d.length && nextT() ? `<h2>ובקרוב</h2><p class="tx">${X(nextT().can)}</p>` : ''}${tips.length ? `<h2>הטיפים שלי</h2>${tips.map(e => `<div class="box"><h3>${X(TIPS[e[0]][0])}</h3><p>${X(TIPS[e[0]][1])}</p></div>`).join('')}` : ''}<button class="sec" data-go="week">הסיכום השבועי, לשלוח להורה</button></div>${tabs('know')}`); tabNav('know');
+  ${d.length && nextT() ? `<h2>ובקרוב</h2><p class="tx">${X(nextT().can)}</p>` : ''}${tips.length ? `<h2>הטיפים שלי</h2>${tips.map(e => `<div class="box"><h3>${X(TIPS[e[0]][0])}</h3><p>${X(TIPS[e[0]][1])}</p></div>`).join('')}` : ''}${guest ? '' : '<button class="sec" data-go="week">הסיכום השבועי, לשלוח להורה</button>'}</div>${tabs('know')}`); tabNav('know');
 }
 function formulas() {
   const l = TOPICS.filter(t => S.top[t.id] && (S.top[t.id].done || ['prac', 're', 'done'].includes(S.top[t.id].ph)));
@@ -5827,7 +5838,7 @@ async function bkShow() {
 // ---------- start ----------
 skin(); route();
 try { window.claude && window.claude.use && window.claude.use('tts').then(t => { tts = t; findVoice(); }, () => {}); } catch (e) {}
-(async () => { // private copy in the viewer's own account when there is one; without it the phone's storage is enough
+if (!guest) (async () => { // private copy in the viewer's own account when there is one; without it the phone's storage is enough
   try {
     const c = window.claude; if (!c || !c.use) return cloudEnd(); const [db, user] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !user) return cloudEnd();
     const id = await user.id(); if (!id) return cloudEnd(); const base = 'data/users/' + id + '/', ref = db.doc(base + 'progress'), snap = await ref.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return cloudEnd();
