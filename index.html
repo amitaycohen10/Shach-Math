@@ -131,6 +131,11 @@ html,body{overscroll-behavior-x:none}
 .gr.g2{stroke-opacity:1;stroke-width:1}
 .q:empty{display:none}
 .tb .xs{font-size:11px;letter-spacing:-.3px}
+
+/* weekly summary */
+.wkb{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;background:var(--soft);border-radius:22px;padding:14px 10px 10px}.wkb div{display:grid;justify-items:center;gap:5px}.wkb small{font-size:13px;color:var(--mut);white-space:nowrap}.wkb i{width:70%;border-radius:8px 8px 4px 4px;background:var(--line)}.wkb i.on{background:var(--main)}
+.wks h2{font-size:21px}.wks ul{margin:0;padding-inline-start:20px;display:grid;gap:6px}.wks li::marker{color:var(--main)}
+.pbar{height:12px;border-radius:8px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:100%;border-radius:8px;background:var(--main)}.pw{display:grid;gap:5px;margin-top:12px}.pw>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 </style>
 </head>
 <body>
@@ -5168,10 +5173,25 @@ try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.v === 1) S = {
 const rank = t => !t ? 0 : t.done ? 1000 + (t.seen || 0) / 1e14 : ({ tease: 1, learn: 10 + (t.st || 0), prac: 100 + (t.lv || 0) * 10, re: 200 }[t.ph] || 0);
 function merge(a, b) { // two devices: keep the further progress of each topic
   if ((a.ep || 1) !== (b.ep || 1)) return (a.ep || 1) > (b.ep || 1) ? a : b;
-  const o = { ...b, ...a, name: a.name || b.name, stars: Math.max(a.stars, b.stars), q: Math.max(a.q, b.q), top: { ...b.top }, err: { ...b.err, ...a.err }, bk: Object.fromEntries([...Object.entries(a.bk || {}), ...Object.entries(b.bk || {})].map(([k, v]) => [k, Math.max(v, (a.bk || {})[k] || 0, (b.bk || {})[k] || 0)])), rev: a.rev > b.rev ? a.rev : b.rev, skin: a.skin || b.skin, hat: a.hat || b.hat }; if (a.exam || b.exam) o.exam = ((a.exam || {}).at || 0) >= ((b.exam || {}).at || 0) ? a.exam : b.exam;
+  const o = { ...b, ...a, name: a.name || b.name, stars: Math.max(a.stars, b.stars), q: Math.max(a.q, b.q), top: { ...b.top }, err: { ...b.err, ...a.err }, bk: Object.fromEntries([...Object.entries(a.bk || {}), ...Object.entries(b.bk || {})].map(([k, v]) => [k, Math.max(v, (a.bk || {})[k] || 0, (b.bk || {})[k] || 0)])), rev: a.rev > b.rev ? a.rev : b.rev, skin: a.skin || b.skin, hat: a.hat || b.hat }; if (a.exam || b.exam) o.exam = ((a.exam || {}).at || 0) >= ((b.exam || {}).at || 0) ? a.exam : b.exam; if (a.log || b.log) o.log = mergeLog(a.log || {}, b.log || {}); if ((b.parAt || 0) > (a.parAt || 0)) { o.par = b.par; o.parAt = b.parAt; } o.wk = (a.wk || '') > (b.wk || '') ? a.wk : b.wk || '';
   for (const k in a.top) if (rank(a.top[k]) >= rank(b.top[k])) o.top[k] = a.top[k];
   return o;
 }
+// ---------- the diary behind the weekly summary: what was done on each day ----------
+// s seconds, n questions, c solved without any help, b book exercises, t topics finished, r questions and stumbles in each topic, e kinds of slips
+function mergeLog(a, b) { // the same day on two devices: keep the fuller record
+  const mx = (x = {}, y = {}) => Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map(k => [k, Array.isArray(x[k] || y[k]) ? [0, 1].map(i => Math.max((x[k] || [])[i] || 0, (y[k] || [])[i] || 0)) : Math.max(x[k] || 0, y[k] || 0)])), o = {};
+  for (const d of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[d] || {}, y = b[d] || {}, m = k => Math.max(x[k] || 0, y[k] || 0); o[d] = { s: m('s'), n: m('n'), c: m('c'), b: m('b'), t: [...new Set([...(x.t || []), ...(y.t || [])])], r: mx(x.r, y.r), e: mx(x.e, y.e) }; }
+  return o;
+}
+function dayLog() { S.log = S.log || {}; const d = today(); if (!S.log[d]) { S.log[d] = { s: 0, n: 0, c: 0, b: 0, t: [], r: {}, e: {} }; const k = Object.keys(S.log).sort(); while (k.length > 60) delete S.log[k.shift()]; } return S.log[d]; }
+function jot(t, q, r) { // one question answered
+  if (!t || !t.id || !topic(t.id)) return; const peek = !q.book && S.top[t.id] && S.top[t.id].ph === 'tease'; if (peek && !r.clean) return; // a try before learning is not a stumble
+  const l = dayLog(), x = l.r[t.id] = l.r[t.id] || [0, 0]; l.n++; if (r.clean) l.c++; x[0]++; if (r.fail) x[1]++;
+}
+const slipLog = k => { const l = dayLog(); l.e[k] = (l.e[k] || 0) + 1; };
+{ let at = 0; const tick = () => { const n = Date.now(), g = n - at; at = n; if (S.name && g > 0 && g < 18e4) dayLog().s += g / 1000; }; for (const e of ['pointerdown', 'keydown', 'scroll']) addEventListener(e, tick, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S.name && S.log) try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} } else at = 0; }); }
 let timer; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} if (sync) { clearTimeout(timer); timer = setTimeout(() => sync(), 2500); } };
 const skin = () => { if (S.skin) document.documentElement.dataset.skin = S.skin; else delete document.documentElement.dataset.skin; };
 const tp = id => S.top[id] || (S.top[id] = { ph: 'tease', st: 0, lv: 1, s: 0, seed: newSeed(), tz: newSeed() });
@@ -5242,11 +5262,11 @@ const arrows = (a, b) => `<div class="nv" dir="ltr"><button data-mv="0"><span>�
 const near = el => setTimeout(() => { el.style.scrollMarginTop = (GX && GX.host.isConnected && !GX.host.contains(el) ? GX.host.offsetHeight + 10 : 8) + 'px'; el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }, 60);
 function route() {
   sheet.hidden = true;
+  const h = location.hash.slice(1); if (h.startsWith('parent') || (!S.name && !h && parId())) return parent(h.slice(7));
   if (!S.name) return hello();
-  const h = location.hash.slice(1);
   if (h.startsWith('topic-') && topic(h.slice(6))) return lesson(h.slice(6));
   const bm = h.match(/^book-(\w+)-(\d+)$/); if (bm) return bookEx(bm[1], +bm[2]);
-  ({ know, sheet: formulas, style, warm, book, exam, examq: examQ }[h] || home)();
+  ({ know, sheet: formulas, style, warm, book, exam, examq: examQ, week }[h] || home)();
 }
 addEventListener('hashchange', route);
 
@@ -5269,6 +5289,7 @@ function home() {
   show(`<header class="hero">${scene(d.length / TL().length)}<div class="hi"><h1></h1><p>${d.length ? `כבר ${d.length === 1 ? 'נושא אחד' : d.length + ' נושאים'} מאחורייך` : 'הדרך מתחילה כאן'}</p></div></header>
   <div class="w go">${boPick(S.bo || 1)}${warmUp ? `<button class="big" data-go="warm">חימום קצר<small>${Math.min(3, all.length + 1)} שאלות על מה שכבר למדת</small></button>` : ''}${n ? `<button class="${warmUp ? 'sec' : 'big'}" data-go="topic-${n.id}">${started ? 'ממשיכות' : d.length ? 'הנושא הבא' : 'מתחילות'}: ${X(n.t)}</button>` : `<div class="msg good"><b class="t">הגעת לפסגה!</b>סיימת את כל הנושאים. אפשר לחזור לכל אחד מהם.</div>`}</div>
   <div class="w quick"><button class="qk find">${QI('M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.500 14.500L20 20')}<b>נתקעתי בתרגיל</b><small>קפיצה לפי עמוד ומספר</small></button><button class="qk" data-go="exam">${QI('M5 5h14v15H5zM5 9.500h14M9 3v4M15 3v4M9 14.500l2 2 4-4')}<b>${exOn() ? 'המבחן שלי' : 'יש לי מבחן'}</b><small>${exOn() ? exWhen() : 'תוכנית קצרה לכל יום'}</small></button></div>
+  ${parId() ? `<div class="w" style="padding-bottom:18px"><button class="tk" data-go="parent"><i>↗</i><span><b>מצב ההורה</b><small>לראות את ההתקדמות של הילדה</small></span></button></div>` : ''}${wkReady() ? `<div class="w" style="padding-bottom:18px"><button class="tk" data-go="week"><i>✉</i><span><b>הסיכום השבועי שלך מוכן</b><small>לראות מה עשית השבוע, ולשלוח להורה</small></span></button></div>` : ''}
   ${S.tip ? '' : '<div class="w" style="padding-bottom:18px"><p class="pv">אפשר להחליק בכל מסך: ימינה קדימה, שמאלה אחורה</p></div>'}
   ${WORLDS.map((w, i) => { if ((w.bo || 1) !== (S.bo || 1)) return ''; const l = TOPICS.filter(t => t.w === i), dn0 = l.filter(t => S.top[t.id] && S.top[t.id].done).length; return `<details class="world c-${w.c}" data-w="${i}" ${n && n.w === i ? 'open' : ''}><summary class="w"><h2>${w.n}</h2><p>${w.s}</p><b class="wc">${dn0} מתוך ${l.length}</b></summary><div class="w"><ul>${l.map((t, k) => { const s = S.top[t.id], dn = s && s.done; return `<li style="--i:${k}"><button class="st ${dn ? 'done' : ''} ${t === n ? 'now' : ''}" data-go="topic-${t.id}"><span class="nd">${dn ? '✓' : TL().indexOf(t) + 1}</span><span><b>${X(t.t)}</b><small>${dn ? (s.weak ? 'שווה רענון קטן' : 'אצלך!') : s && s.ph !== 'tease' ? 'באמצע' : t.pages ? 'בספר: עמ׳ ' + t.pages : 'בסיס'}</small></span></button></li>`; }).join('')}</ul></div></details>`; }).join('')}${tabs('map')}`);
   $('.hi h1').textContent = 'היי ' + S.name; tabNav('map'); $('.find').onclick = findEx; app.querySelectorAll('[data-bo]').forEach(b => b.onclick = () => { S.bo = +b.dataset.bo; save(); home(); });
@@ -5304,6 +5325,7 @@ const given = t => { try { const f = facts(t); return Object.keys(f.pts).length 
 const DR = { plot: 1, line: 1, seg: 1, poly: 1 };
 function askOne(el, q, t, cb, head, more) {
   if (q.mix) q = { ...q, mix: 0, opts: shuf(q.opts) };
+  const cb0 = cb; cb = r => { jot(t, q, r); cb0(r); };
   let tries = 0, used = false, hi = 0, over = false, worked = false, ctl;
   el.innerHTML = `${head}<div class="inp"></div><div class="fb" aria-live="polite" style="display:grid;gap:10px"></div><div class="act"></div><div class="links"><button class="h">רמז</button><button class="n">לא הבנתי</button><button class="d">טיוטה</button>${ear(q.q)}</div>`;
   if (q.gf && q.k !== 'multi') gfx(el.querySelector('.gf'), q.gf, q.q);
@@ -5326,7 +5348,7 @@ function askOne(el, q, t, cb, head, more) {
     act.innerHTML = `<button class="big" data-nx>${more ? 'לסעיף הבא' : 'הלאה'}</button>`; act.firstChild.onclick = () => cb({ clean: c, fail: !!fail }); near(fb);
   }
   function wrong(msg, type) {
-    tries++; if (type) { S.err[type] = (S.err[type] || 0) + 1; save(); }
+    tries++; if (type) { S.err[type] = (S.err[type] || 0) + 1; slipLog(type); save(); }
     if (tries >= 3) return solution();
     note(`<b class="t">${one(HMM)}</b>${X(msg || 'התשובה לא מתאימה עדיין. נסי לעבור שוב על הצעדים.')}${tries === 2 && hints[0] && hi < 1 ? `<div style="margin-top:6px"><b>רמז:</b> ${X(hints[0])}</div>` : ''}`); if (tries === 2 && hi < 1) hi = Math.min(1, hints.length);
     near(fb);
@@ -5337,7 +5359,7 @@ function askOne(el, q, t, cb, head, more) {
   const lines = workOf(q), noChoice = q.k === 'f' || q.k === 'show';
   if (lines.length) { // first the working, line by line; then the answer itself
     links.querySelector('.h').insertAdjacentHTML('afterend', '<button class="sh1">הראי לי את השלב</button>');
-    const ws = Worksheet(inp, lines, q, { note, clear: () => { fb.innerHTML = ''; }, act, near: () => near(inp.querySelector('.cur') || inp), err: k => { if (k) { S.err[k] = (S.err[k] || 0) + 1; save(); } } }, r => {
+    const ws = Worksheet(inp, lines, q, { note, clear: () => { fb.innerHTML = ''; }, act, near: () => near(inp.querySelector('.cur') || inp), err: k => { if (k) { S.err[k] = (S.err[k] || 0) + 1; slipLog(k); save(); } } }, r => {
       const hard = r.shown > 1 || (r.shown && r.n < 4), slip = r.shown || r.errs > (r.n > 5 ? 1 : 0); tries = 0; if (slip) used = true; fb.innerHTML = '';
       if (noChoice) return good(hard, r);
       links.querySelector('.sh1').remove(); worked = hard; const d = document.createElement('div'); d.className = 'then'; d.style.cssText = 'display:grid;gap:12px'; if (q.k === 'mc') d.innerHTML = '<p><b>ועכשיו, התשובה:</b></p>'; inp.append(d); final(d); near(d);
@@ -5502,7 +5524,7 @@ function lesson(id) {
   const t = topic(id), s = tp(id); keyTo = null; if (S.cur !== id && !(exOn() && S.exam.t.includes(id))) { S.cur = id; S.bo = boOf(t); save(); }
   if (s.done && s.ph === 'done') return finished(t, s, true);
   const nL = t.steps.length, bar = [...t.steps.map((_, i) => s.ph === 'tease' ? 0 : s.ph !== 'learn' || i < s.st ? 2 : 0), ...[1, 2, 3].map(l => s.ph === 'prac' ? (l < s.lv ? 2 : l === s.lv && s.s ? 1 : 0) : s.ph === 're' ? 2 : 0)];
-  const el = frame(t, s, bar); nav = { next: onward(), prev: s.ph === 'tease' ? () => go('map') : s.ph === 'learn' ? (s.st ? () => look(t, s.st - 1) : () => go('map')) : () => look(t, t.steps.length - 1) }; foot(); const set = o => { Object.assign(s, o); save(); lesson(id); };
+  const el = frame(t, s, bar); nav = { next: onward(), prev: s.ph === 'tease' ? () => go('map') : s.ph === 'learn' ? (s.st ? () => look(t, s.st - 1) : () => go('map')) : () => look(t, t.steps.length - 1) }; foot(); const set = o => { if (o.done && !s.done) { const l = dayLog(); if (!l.t.includes(id)) l.t.push(id); } Object.assign(s, o); save(); lesson(id); };
   if (s.ph === 'tease') {
     const q = build(t.gen[2], s.tz);
     el.innerHTML = `${say(id === TOPICS[0].id ? `נעים להכיר, <b class="nm"></b>! לפני כל נושא אראה לך שאלה מסוף הדרך. לא צריך לדעת אותה עכשיו.` : 'הצצה לסוף הדרך. עוד מעט תדעי לפתור את זה:')}<div class="box"><p class="q">${X(q.q)}</p>${q.fig ? Fig(q.fig).html : ''}${q.k === 'multi' ? `<ol style="margin:0;padding-inline-start:22px">${q.parts.map(p => `<li>${X(p.q)}</li>`).join('')}</ol>` : ''}</div><button class="big a" data-nx>עוד לא יודעת, בואי נלמד</button><button class="sec b">נראה לי שאני יודעת, תני לנסות</button>`;
@@ -5585,7 +5607,7 @@ function bookEx(id, i) {
   if (e[4]) q.fig = e[4];
   nav = { next: onward(() => go(b.ex[i + 1] ? `book-${id}-${i + 1}` : 'book')), prev: () => go(i ? `book-${id}-${i - 1}` : 'book') }; foot('הקודם', 'הבא');
   ask(el.querySelector('.box'), q, T0, r => {
-    sit++; S.bk = S.bk || {}; const k = id + ':' + e[0]; if (S.bp) delete S.bp[k]; S.bk[k] = Math.max(S.bk[k] || 0, r.fail ? 1 : 2); save(); const nx = b.ex[i + 1];
+    sit++; S.bk = S.bk || {}; const k = id + ':' + e[0]; if (S.bp) delete S.bp[k]; S.bk[k] = Math.max(S.bk[k] || 0, r.fail ? 1 : 2); dayLog().b++; save(); const nx = b.ex[i + 1];
     el.innerHTML = `${say(r.fail ? 'סיימת תרגיל מהספר! מה שהיה קשה סומן, ואפשר לחזור אליו.' : 'פתרת תרגיל מהספר לבד. זה הדבר האמיתי!', 'yay')}${nx ? `<button class="big" data-go="book-${id}-${i + 1}">לתרגיל ${nx[0]}</button>` : ''}<button class="sec" data-go="book">לכל התרגילים</button>`;
   });
 }
@@ -5681,13 +5703,96 @@ function examQ() { // today's questions: strengthening, or on the last day one o
   step();
 }
 
+// ---------- the week in one page, to look at and to send to a parent ----------
+const wkOf = n => { const a = dayNo(today()); return a - new Date(a * 864e5).getUTCDay() - 7 * n; }; // the Sunday that opens this week, or n weeks back
+const wkDays = a => Array.from({ length: 7 }, (_, i) => (S.log || {})[dayS(a + i)] || null), wkAny = a => wkDays(a).some(d => d && d.n);
+const wkDue = () => new Date().getDay() >= 4 && wkAny(wkOf(0)) ? wkOf(0) : wkAny(wkOf(1)) ? wkOf(1) : null, wkReady = () => { const a = wkDue(); return a !== null && dayS(a) > (S.wk || ''); };
+const flat = h => h.replace(/<[^>]*>/g, '').replace(/#([^#]+)#/g, (_, m) => '\u2066' + m.replace(/frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/sqrt\{([^{}]*)\}/g, '√$1').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\*/g, '·').replace(/-/g, '−') + '\u2069');
+const cnt = (n, a, b) => n === 1 ? a : n + ' ' + b, mins = s => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return m < 60 ? cnt(m, 'דקה אחת', 'דקות') : (h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : h + ' שעות') + (m % 60 ? ' ו-' + cnt(m % 60, 'דקה', 'דקות') : ''); };
+function wkSum(a) {
+  const D = wkDays(a), o = { D, s: 0, n: 0, c: 0, b: 0, t: [], days: 0 }, R = {}, E = {};
+  D.forEach(d => { if (!d) return; if (d.n) o.days++; for (const k of ['s', 'n', 'c', 'b']) o[k] += d[k] || 0; (d.t || []).forEach(x => { if (topic(x) && !o.t.includes(x)) o.t.push(x); }); for (const k in d.r) { R[k] = R[k] || [0, 0]; R[k][0] += d.r[k][0]; R[k][1] += d.r[k][1]; } for (const k in d.e) E[k] = (E[k] || 0) + d.e[k]; });
+  const tough = Object.keys(R).filter(k => topic(k) && R[k][1] >= 2 && R[k][1] / R[k][0] >= .25).sort((x, y) => R[y][1] - R[x][1]), solid = k => isDone(k) && !S.top[k].weak;
+  o.won = tough.filter(solid).slice(0, 3); o.hard = tough.filter(k => !solid(k)).slice(0, 3); o.on = Object.keys(R).filter(k => topic(k) && !isDone(k) && S.top[k] && S.top[k].ph !== 'tease' && !o.hard.includes(k)).slice(0, 2);
+  const e = Object.entries(E).filter(x => x[1] >= 3 && TIPS[x[0]]).sort((x, y) => y[1] - x[1])[0]; o.tip = e && TIPS[e[0]]; o.talk = o.won[0] || o.t[o.t.length - 1] || Object.keys(R).filter(k => topic(k)).sort((x, y) => R[y][0] - R[x][0])[0]; return o;
+}
+const wkName = a => { const f = n => new Date(+dayS(n).slice(0, 4), +dayS(n).slice(5, 7) - 1, +dayS(n).slice(8)).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' }); return `${f(a)} עד ${f(a + 6)}`; };
+function wkParts(a) { // the same words on the page and in the message
+  const o = wkSum(a), T = k => topic(k).t, p = [];
+  p.push(['למדה השבוע', [`${o.days === 1 ? 'ביום אחד' : `ב-${o.days} ימים`}, יחד בערך ${mins(o.s)}`, `${cnt(o.n, 'שאלה אחת', 'שאלות')}, מהן ${o.c} בלי שום עזרה`, ...(o.b ? [cnt(o.b, 'תרגיל אחד מהספר', 'תרגילים מהספר')] : [])]]);
+  if (o.t.length) p.push(['עכשיו היא יודעת', [...o.t.slice(0, 6).map(k => topic(k).can), ...(o.t.length > 6 ? [`ועוד ${cnt(o.t.length - 6, 'נושא אחד', 'נושאים')}`] : [])]]);
+  if (o.won.length) p.push(['היה קשה, ולא ויתרה', o.won.map(T)]);
+  if (o.on.length) p.push(['באמצע הדרך', o.on.map(T)]);
+  if (o.hard.length || o.tip) p.push(['עוד קצת קשה', [...o.hard.map(T), ...(o.tip ? [`טעות שחוזרת: ${o.tip[0]}. מה שעוזר: ${o.tip[1]}`] : [])]]);
+  if (exOn() && exLeft() >= 0) p.push(['המבחן הקרוב', [`${heDay(S.exam.d)}, ${exWhen()}. ${S.exam.t.filter(isDone).length} מתוך ${S.exam.t.length} נושאים כבר אצלה`]]);
+  p.push(['איך אפשר לעזור', [...(o.talk ? [`לבקש ממנה: "תסבירי לי בשתי דקות: ${T(o.talk)}". להסביר למישהו זו הדרך הכי טובה לזכור`] : []), o.hard.length ? 'להציע לשבת לידה רבע שעה על מה שעוד קשה. לא צריך לדעת את החומר, מספיק לשאול "מה השלב הבא?"' : 'להגיד לה משהו אחד מדויק ששמתם לב אליו, למשל שהיא התמידה']]);
+  return [o, p];
+}
+const wkBars = o => { const top = Math.max(600, ...o.D.map(d => d ? d.s : 0)); return `<div class="wkb" role="img" aria-label="זמן למידה בכל יום">${o.D.map((d, i) => `<div><small>${d && d.n ? Math.max(1, Math.round(d.s / 60)) + ' ד׳' : ''}</small><i class="${d && d.n ? 'on' : ''}" style="height:${d && d.n ? Math.round(14 + 86 * d.s / top) : 6}px"></i><b>${'אבגדהוש'[i]}</b></div>`).join('')}</div>`; }, wkBoxes = P => `${P.map(([h, l]) => `<section class="box wks"><h2>${h}</h2><ul>${l.map(x => `<li>${X(x)}</li>`).join('')}</ul></section>`).join('')}`;
+function week(n) {
+  if (typeof n !== 'number') { const d = wkDue(); n = d === null || d === wkOf(0) ? 0 : wkAny(wkOf(0)) && !wkReady() ? 0 : 1; }
+  const a = wkOf(n), any = wkAny(a), [o, P] = any ? wkParts(a) : [null, []];
+  show(`<div class="head"><div class="w"><h1>השבוע של <span class="nm"></span></h1><p>${wkName(a)}</p></div></div><div class="w page"><div class="row"><button class="sec wb">שבוע קודם</button>${n ? '<button class="sec wf">שבוע הבא</button>' : ''}</div>
+  ${any ? `${wkBars(o)}${wkBoxes(P)}
+  <p class="pv">זה בדיוק מה שיישלח להורה, ורק כשלוחצים כאן.</p><button class="big wa">לשלוח להורה בוואטסאפ</button><button class="sec cy">להעתיק את ההודעה</button>` : say('בשבוע הזה עוד אין מה לסכם. אחרי שתפתרי כמה שאלות, הסיכום ייבנה כאן לבד.')}</div>${tabs('know')}`);
+  app.querySelector('.nm').textContent = S.name; nav = { prev: () => go('know') }; $('.wb').onclick = () => week(n + 1); if (n) $('.wf').onclick = () => week(n - 1); if (!any) return;
+  const msg = `*השבוע של ${S.name} בבקו עלייה* (${wkName(a)})\n\n` + P.map(([h, l]) => `*${h}*\n${l.map(x => '• ' + flat(x)).join('\n')}`).join('\n\n'), sent = () => { if (dayS(a) > (S.wk || '')) { S.wk = dayS(a); save(); } };
+  $('.wa').onclick = () => { sent(); window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
+  $('.cy').onclick = () => { const no = () => { const el = openSheet('<h2>ההודעה</h2><p class="tx">לסמן הכול ולהעתיק:</p><textarea class="in" rows="9" readonly></textarea>'); el.querySelector('textarea').value = msg; el.querySelector('textarea').select(); }; try { navigator.clipboard.writeText(msg).then(() => { sent(); toast('ההודעה הועתקה.'); }, no); } catch (e) { no(); } };
+}
+
+// ---------- a parent looks in from their own Google account ----------
+// The learner names one address. Her account then keeps a small report beside the backup, and only that address may read it (a rule in Firebase checks this).
+const PKEY = 'bekav-parent', parId = () => { try { return localStorage.getItem(PKEY) || ''; } catch (e) { return ''; } };
+const reportOf = () => JSON.stringify({ name: S.name, stars: S.stars, q: S.q, bo: S.bo || 1, cur: S.cur || '', log: S.log || {}, exam: S.exam || null, bk: Object.keys(S.bk || {}).length, top: Object.fromEntries(Object.entries(S.top).filter(x => x[1].ph !== 'tease').map(([k, t]) => [k, { ph: t.ph, done: t.done ? 1 : 0, weak: t.weak ? 1 : 0 }])) });
+function parUI() {
+  const old = app.querySelector('.par'); if (old) old.remove(); const at = app.querySelector('details.chap'); if (!at) return; const d = document.createElement('section'); d.className = 'par'; d.style.cssText = 'display:grid;gap:12px'; at.before(d);
+  const link = () => location.href.split(/[?#]/)[0] + '#parent-' + cloud.id;
+  if (!cloud) { d.innerHTML = `<h2>הורה שרואה את ההתקדמות</h2><p class="tx">${noCloud ? 'כדי שהורה יוכל לראות מהטלפון שלו, צריך קודם כניסה עם גוגל כאן למעלה.' : 'בודקת את החיבור...'}</p>`; if (!noCloud) setTimeout(() => { if (d.isConnected) parUI(); }, 1500); return; }
+  if (S.par) {
+    d.innerHTML = `<h2>הורה שרואה את ההתקדמות</h2><p class="tx"><b dir="ltr" class="pm"></b> יכול לראות: ימים וזמן למידה, נושאים שלמדת, מה קשה ומתי המבחן. לא רואים את התשובות עצמן.</p><p class="pv ps"></p><button class="big pl">לשלוח להורה את הקישור</button><button class="sec px">להפסיק לשתף</button>`;
+    d.querySelector('.pm').textContent = S.par; d.querySelector('.ps').textContent = cloud.par === false ? 'העדכון האחרון להורה לא הצליח. ננסה שוב אחרי התשובה הבאה.' : 'מתעדכן לבד אחרי כל תשובה.';
+    d.querySelector('.pl').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`כאן רואים איך אני מתקדמת במתמטיקה. נכנסים עם ${S.par}:\n${link()}`), '_blank');
+    d.querySelector('.px').onclick = () => { S.par = ''; S.parAt = Date.now(); save(); cloud.report().then(ok => toast(ok ? 'השיתוף הופסק.' : 'אין חיבור כרגע. השיתוף ייפסק כשיחזור האינטרנט.')); parUI(); }; return;
+  }
+  d.innerHTML = '<h2>הורה שרואה את ההתקדמות</h2><p class="tx">כותבים כאן את המייל של ההורה, פעם אחת. ההורה נכנס עם המייל שלו ורואה מה למדת, בלי שתצטרכי לשלוח.</p><input class="in" type="email" dir="ltr" aria-label="המייל של ההורה" placeholder="name@gmail.com" autocomplete="off"><button class="sec pa">לאשר את ההורה הזה</button>';
+  d.querySelector('.pa').onclick = async e => { const m = d.querySelector('input').value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return toast('המייל לא שלם. כדאי לבדוק אותו שוב.'); e.target.disabled = true; S.par = m; S.parAt = Date.now(); save(); cloud.par = await cloud.report(); parUI(); };
+}
+function parent(id) { // what the parent sees: always her saved report, never this phone's own progress
+  const uid = /^[\w-]{6,}$/.test(id) ? id : parId(), box = b => { show(`<div class="head"><div class="w"><h1>מבט להורה</h1></div></div><div class="w page">${b}</div>`); nav = {}; }, own = '<div class="links"><button data-go="start">זו לא הכניסה שלי, אני התלמידה</button></div>', here = () => location.hash.startsWith('#parent') || (!location.hash && !S.name);
+  if (!uid) return box('<p class="tx">כדי להתחיל, פותחים את הקישור שנשלח מהאפליקציה של הילדה: קישוטים, ואז "הורה שרואה את ההתקדמות".</p><button class="sec" data-go="start">לאפליקציה</button>');
+  box('<p class="tx">רגע, מביאים את ההתקדמות...</p>');
+  const again = t => { box(`<div class="msg">${t}</div><button class="big rfr">לנסות שוב</button>${own}`); $('.rfr').onclick = () => parent(uid); };
+  (async () => {
+    const B = window.BK; if (!B || !await B.ready) { if (here()) again('אין חיבור לאינטרנט כרגע.'); return; } if (!here()) return;
+    if (!B.user) { box(`<p class="tx">נכנסים עם חשבון הגוגל שנרשם אצל הילדה כהורה.</p><button class="big gi">כניסה עם גוגל</button>${own}`); $('.gi').onclick = () => { try { localStorage.setItem(PKEY, uid); } catch (e) {} B.login().catch(e => toast(/popup-closed|cancelled/.test(e.code) ? 'הכניסה בוטלה.' : 'הכניסה לא הצליחה. כדאי לנסות שוב.')); }; return; }
+    let j = null, code = ''; try { const s = await B.fs.collection('users').doc(uid).collection('math').doc('report').get(); if (s.exists && s.data().v === 1 && s.data().data) j = s.data(); } catch (e) { code = e.code || 'x'; } if (!here()) return;
+    if (!j && code && code !== 'permission-denied') return again('לא הצלחנו להביא את ההתקדמות. כדאי לבדוק את החיבור לאינטרנט.');
+    if (!j) { box(`<div class="msg"><b class="t">אין כרגע גישה עם המייל הזה</b><span class="em" dir="ltr"></span></div><p class="tx">צריך לבדוק שהמייל הזה בדיוק רשום אצל הילדה, במסך הקישוטים, תחת "הורה שרואה את ההתקדמות".</p><button class="big rfr">לנסות שוב</button><button class="sec lo">כניסה עם חשבון אחר</button>${own}`); $('.em').textContent = B.user.email || ''; $('.rfr').onclick = () => parent(uid); $('.lo').onclick = () => B.logout(); return; }
+    try { localStorage.setItem(PKEY, uid); } catch (e) {} let kid; try { kid = { ...fresh(), ...JSON.parse(j.data) }; } catch (e) { return again('הנתונים לא נטענו.'); } parView(kid, +j.when, uid);
+  })();
+}
+function parView(kid, when, uid, n = 0) {
+  const mine = S; let html, name = kid.name; S = kid; // her record stands in only while the page is being written
+  try {
+    const a = wkOf(n), any = wkAny(a), [o, P] = any ? wkParts(a) : [null, []], w = new Date(when), dn = done(), now = TOPICS.find(t => t.id === kid.cur && !isDone(t.id));
+    const bar = (l, d) => `<div class="pbar"><i style="width:${Math.round(100 * d / l)}%"></i></div>`;
+    html = `<div class="head"><div class="w"><h1>ההתקדמות של <span class="nm"></span></h1><p>עודכן ${w.toDateString() === new Date().toDateString() ? 'היום' : 'ב' + w.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric' })} בשעה ${clock(when)}</p></div></div><div class="w page">
+    <div class="stat"><div class="c-leaf"><b>${dn.length}</b>${dn.length === 1 ? 'נושא שהיא יודעת' : 'נושאים שהיא יודעת'}, מתוך ${TOPICS.length}</div><div class="c-sun"><b>${+kid.bk || 0}</b>תרגילים מהספר</div></div>${now ? `<p class="tx">עכשיו היא לומדת: <b>${X(now.t)}</b></p>` : ''}
+    <h2>${n === 0 ? 'השבוע' : n === 1 ? 'שבוע שעבר' : 'שבוע קודם'}</h2><p class="pv" style="text-align:start">${wkName(a)}</p><div class="row"><button class="sec wb">שבוע קודם</button>${n ? '<button class="sec wf">שבוע הבא</button>' : ''}</div>${any ? wkBars(o) + wkBoxes(P) : '<div class="msg">בשבוע הזה עוד לא נרשמה למידה.</div>'}
+    <h2>כל הדרך</h2>${[1, 2].map(b => `<details class="chap" ${b === (kid.bo || 1) ? 'open' : ''}><summary><h2>${BN[b]}</h2><small>${dn.filter(t => boOf(t) === b).length} מתוך ${TOPICS.filter(t => boOf(t) === b).length} נושאים</small></summary>${WORLDS.map((x, i) => { if ((x.bo || 1) !== b) return ''; const l = TOPICS.filter(t => t.w === i), d = l.filter(t => isDone(t.id)); return `<div class="pw"><div><b>${x.n}</b><small>${d.length} מתוך ${l.length}</small></div>${bar(l.length, d.length)}</div>`; }).join('')}</details>`).join('')}
+    <button class="big rfr">לרענן</button><div class="links"><button class="lo">התנתקות</button><button data-go="start">לאפליקציה עצמה</button></div></div>`;
+  } finally { S = mine; }
+  show(html); $('.nm').textContent = name; nav = {}; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parent(uid); $('.lo').onclick = () => BK.logout();
+}
+
 // ---------- what I know, formulas, decorations ----------
 const TIPS = { sign: ['סימנים', 'לפני "בדיקה", עצירה קטנה: האם המינוסים במקום?'], minus: ['מינוס מינוס', 'שני מינוסים צמודים הופכים לפלוס. שימי סוגריים סביב מספר שלילי.'], half: ['לחלק ב-2', 'בשטח משולש ובאמצע קטע תמיד מסיימים בחלוקה ב-2.'], swap: ['קודם #x#, אחר כך #y#', 'קודם הולכים לצדדים, ואז עולים במעלית.'], move: ['מעבר צד', 'מה שעובר את ה-#=#, הופך סימן.'], flip: ['שיפוע', 'הגובה, #y#, הוא למעלה בשבר.'], slopesign: ['עולה או יורד', 'קוראים משמאל לימין. עולה זה פלוס, יורד זה מינוס.'], perpsign: ['מאונך', 'שני צעדים: להפוך את השבר, וגם להחליף סימן.'], perpflip: ['מאונך', 'שני צעדים: להפוך את השבר, וגם להחליף סימן.'], perppar: ['מקביל או מאונך', 'מקביל: אותו שיפוע. מאונך: הופכי ונגדי.'], by: ['מה זה #b#', '#b# הוא ה-#y# רק כש-#x=0#. בנקודה אחרת צריך להציב.'], axis: ['איזה ציר', 'חיתוך עם ציר #x#: #y=0#. חיתוך עם ציר #y#: #x=0#.'], midend: ['אמצע או קצה', 'אם נתון האמצע ומחפשים קצה, עושים את אותו צעד שוב.'], divall: ['לחלק הכול', 'כשמחלקים משוואה, מחלקים כל איבר.'], drawline: ['ציור ישר', 'מתחילים מ-#b# על ציר ה-#y#, ומשם מדרגה.'], dsum: ['מרחק', 'קודם ריבועים, אחר כך חיבור, ורק בסוף שורש.'] };
 function know() {
   const d = done(), tips = Object.entries(S.err).filter(e => e[1] >= 2 && TIPS[e[0]]).sort((a, b) => b[1] - a[1]).slice(0, 3);
   show(`<div class="head"><div class="w"><h1>מה אני כבר יודעת</h1></div></div><div class="w page"><div class="stat"><div class="c-leaf"><b>${d.length}</b>${d.length === 1 ? 'נושא אצלך' : 'נושאים אצלך'}, מתוך ${TOPICS.length}</div><div class="c-sun"><b>${S.q}</b>תשובות שפתרת</div></div>
   ${d.length ? `<h2>אני יודעת...</h2><ul class="can">${d.slice().reverse().map(t => `<li>${TICK}<span>${X(t.can)}</span></li>`).join('')}</ul>` : say('כאן תיבנה הרשימה של כל מה שאת יודעת. אחרי הנושא הראשון כבר תהיה בה שורה.')}
-  ${d.length && nextT() ? `<h2>ובקרוב</h2><p class="tx">${X(nextT().can)}</p>` : ''}${tips.length ? `<h2>הטיפים שלי</h2>${tips.map(e => `<div class="box"><h3>${X(TIPS[e[0]][0])}</h3><p>${X(TIPS[e[0]][1])}</p></div>`).join('')}` : ''}</div>${tabs('know')}`); tabNav('know');
+  ${d.length && nextT() ? `<h2>ובקרוב</h2><p class="tx">${X(nextT().can)}</p>` : ''}${tips.length ? `<h2>הטיפים שלי</h2>${tips.map(e => `<div class="box"><h3>${X(TIPS[e[0]][0])}</h3><p>${X(TIPS[e[0]][1])}</p></div>`).join('')}` : ''}<button class="sec" data-go="week">הסיכום השבועי, לשלוח להורה</button></div>${tabs('know')}`); tabNav('know');
 }
 function formulas() {
   const l = TOPICS.filter(t => S.top[t.id] && (S.top[t.id].done || ['prac', 're', 'done'].includes(S.top[t.id].ph)));
@@ -5704,7 +5809,7 @@ function style() {
   $('.nmb').onclick = () => { const n = $('#nm2').value.trim(); if (n) { S.name = n; save(); msg.textContent = 'השם נשמר.'; } };
   $('.cp').onclick = () => { const c = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); $('#code').value = c; const ok = () => msg.textContent = 'הקוד הועתק.', no = () => { $('#code').select(); msg.textContent = 'סמני את הקוד והעתיקי אותו.'; }; try { navigator.clipboard.writeText(c).then(ok, no); } catch (e) { no(); } };
   $('.ld').onclick = () => { try { const j = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); if (j.v !== 1 || !j.top || typeof j.stars !== 'number') throw 0; S = merge({ ...fresh(), ...j }, { ...S, ep: j.ep }); skin(); save(); style(); toast('ההתקדמות נטענה.'); } catch (e) { msg.textContent = 'הקוד לא שלם. נסי להעתיק אותו שוב.'; } };
-  $('.rs').onclick = () => { const el = openSheet(`<h2>להתחיל הכול מחדש?</h2><p>כל ההתקדמות, הכוכבים והקישוטים יימחקו.${cloud ? ' עותק אחרון יישמר בגיבוי, למקרה שתתחרטי.' : ' אי אפשר לבטל.'}</p><button class="big">כן, למחוק ולהתחיל מחדש</button>`); el.querySelector('.big').onclick = async e => { e.target.disabled = true; if (cloud && !await cloud.keep('last')) { e.target.disabled = false; toast('הגיבוי לא נשמר, אז לא מחקתי כלום. כדאי לנסות שוב כשיש אינטרנט.'); return; } S = { ...fresh(), ep: Date.now() }; save(); skin(); sheet.hidden = true; location.hash = ''; route(); }; };
+  parUI(); $('.rs').onclick = () => { const el = openSheet(`<h2>להתחיל הכול מחדש?</h2><p>כל ההתקדמות, הכוכבים והקישוטים יימחקו.${cloud ? ' עותק אחרון יישמר בגיבוי, למקרה שתתחרטי.' : ' אי אפשר לבטל.'}</p><button class="big">כן, למחוק ולהתחיל מחדש</button>`); el.querySelector('.big').onclick = async e => { e.target.disabled = true; if (cloud && !await cloud.keep('last')) { e.target.disabled = false; toast('הגיבוי לא נשמר, אז לא מחקתי כלום. כדאי לנסות שוב כשיש אינטרנט.'); return; } S = { ...fresh(), ep: Date.now() }; save(); skin(); sheet.hidden = true; location.hash = ''; route(); }; };
 }
 
 // ---------- backup: the account keeps the progress, and a copy of each of the last seven study days ----------
@@ -5728,10 +5833,10 @@ try { window.claude && window.claude.use && window.claude.use('tts').then(t => {
     const id = await user.id(); if (!id) return cloudEnd(); const base = 'data/users/' + id + '/', ref = db.doc(base + 'progress'), snap = await ref.get(); if (snap.metadata && snap.metadata.fromCache && !snap.exists) return cloudEnd();
     const put = (r, v) => Promise.race([r.set(v).then(() => true, () => false), new Promise(k => setTimeout(() => k(false), 12000))]), copy = o => JSON.parse(JSON.stringify(o));
     const boxed = () => ({ v: 1, when: Date.now(), n: done().length, x: Object.keys(S.bk || {}).length, s: S.stars, data: JSON.stringify(S) }), keep = k => put(db.doc(base + 'backup-' + k), boxed());
-    let busy = false, again = false; sync = async () => { if (busy) { again = true; return; } busy = true; const ok = await put(ref, copy(S)); if (ok) { cloud.at = Date.now(); if (cloud.day !== today() && (S.q || S.stars)) { cloud.day = today(); await keep(new Date().getDay()); } } else cloud.bad = 1; if (ok) cloud.bad = 0; busy = false; bkPaint(); if (again) { again = false; sync(); } };
-    cloud = { at: 0, bad: 0, day: '', keep, list: async () => (await Promise.all(['last', 0, 1, 2, 3, 4, 5, 6].map(k => db.doc(base + 'backup-' + k).get().then(x => x.exists ? { ...x.data(), k } : null, () => null)))).filter(x => x && x.v === 1 && x.data).sort((a, b) => b.when - a.when) };
+    let busy = false, again = false; sync = async () => { if (busy) { again = true; return; } busy = true; const ok = await put(ref, copy(S)); if (ok) { cloud.at = Date.now(); if (cloud.day !== today() && (S.q || S.stars)) { cloud.day = today(); await keep(new Date().getDay()); } } else cloud.bad = 1; if (ok) { cloud.bad = 0; cloud.par = await cloud.report(); } busy = false; bkPaint(); if (again) { again = false; sync(); } };
+    cloud = { at: 0, bad: 0, day: '', id, par: null, report: async () => S.par === undefined ? null : put(db.doc(base + 'report'), { v: 1, when: Date.now(), parent: S.par, name: S.par ? S.name : '', data: S.par ? reportOf() : '' }), keep, list: async () => (await Promise.all(['last', 0, 1, 2, 3, 4, 5, 6].map(k => db.doc(base + 'backup-' + k).get().then(x => x.exists ? { ...x.data(), k } : null, () => null)))).filter(x => x && x.v === 1 && x.data).sort((a, b) => b.when - a.when) };
     if (snap.exists) { const r = snap.data(); cloud.at = Date.now(); if (r && r.v === 1) { const had = !!S.name; S = copy(merge(S, copy(r))); save(); skin(); if (!had) route(); } } else if (S.name) sync();
-    bkPaint(); if (location.hash === '#style') bkShow();
+    bkPaint(); if (location.hash === '#style') { bkShow(); parUI(); }
   } catch (e) { cloudEnd(); }
 })();
 }
