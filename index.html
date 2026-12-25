@@ -2,11 +2,11 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>בקו עלייה</title>
-<meta name="description" content="בקו עלייה: לומדות מתמטיקה צעד אחר צעד">
+<title>Shach-Math</title>
+<meta name="description" content="Shach-Math: לומדות מתמטיקה צעד אחר צעד">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="בקו עלייה"><meta name="theme-color" content="#0b8f8a">
+<meta name="apple-mobile-web-app-title" content="Shach-Math"><meta name="theme-color" content="#0b8f8a">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
@@ -165,7 +165,7 @@ const db={doc:p=>{const m=p.match(/^data\/users\/([^/]+)\/(.+)$/),d=G.fs.collect
 window.claude={use:async n=>{if(n!=='db'&&n!=='user')return null;if(!await G.ready||!G.user)return null;return n==='db'?db:{id:async()=>G.user.uid}}};
 let ev=null;const bar=document.getElementById('inst'),alone=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iphone|ipad/i.test(navigator.userAgent);let no=false;try{no=sessionStorage.getItem('noinst')}catch(e){}
 const showBar=t=>{if(alone||no)return;bar.querySelector('span').textContent=t;bar.querySelector('.go').hidden=!ev;bar.hidden=false};
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;showBar('אפשר להתקין את בקו עלייה כאפליקציה בטלפון')});addEventListener('appinstalled',()=>bar.hidden=true);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;showBar('אפשר להתקין את Shach-Math כאפליקציה בטלפון')});addEventListener('appinstalled',()=>bar.hidden=true);
 if(ios)showBar('להתקנה: כפתור השיתוף, ואז "הוספה למסך הבית"');
 bar.querySelector('.go').onclick=async()=>{ev.prompt();await ev.userChoice;ev=null;bar.hidden=true};bar.querySelector('.no').onclick=()=>{bar.hidden=true;try{sessionStorage.setItem('noinst','1')}catch(e){}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -5330,7 +5330,7 @@ function scene(pr) { // the hill climb: the companion stands on the line at y=mx
   <path d="M0 250v-14q30-16 60 0 40-14 74 2 44-16 80-1 40-16 86 1 50-15 100-2v14z" style="fill:var(--k35)"/></svg>`;
 }
 function hello() {
-  show(`<div class="hero">${scene(0)}</div><div class="w page"><h1>בקו עלייה</h1><p class="tx">כאן לומדות מתמטיקה מההתחלה, צעד קטן בכל פעם. אין ציונים, אין שעון, וטעות היא פשוט חלק מהדרך.</p><p class="tx">זה פיצי, הנקודה שתלך איתך.</p><label for="nm"><b>איך לקרוא לך?</b></label><input class="in" id="nm" maxlength="20" autocomplete="off" placeholder="שם או כינוי"><button class="big" id="st">יוצאות לדרך</button></div>`);
+  show(`<div class="hero">${scene(0)}</div><div class="w page"><h1><bdi>Shach-Math</bdi></h1><p class="tx">כאן לומדות מתמטיקה מההתחלה, צעד קטן בכל פעם. אין ציונים, אין שעון, וטעות היא פשוט חלק מהדרך.</p><p class="tx">זה פיצי, הנקודה שתלך איתך.</p><label for="nm"><b>איך לקרוא לך?</b></label><input class="in" id="nm" maxlength="20" autocomplete="off" placeholder="שם או כינוי"><button class="big" id="st">יוצאות לדרך</button></div>`);
   const f = () => { const n = $('#nm').value.trim(); if (!n) { $('#nm').focus(); return; } S.name = n; save(); go('topic-' + TOPICS[0].id); };
   if (window.BK) { app.querySelector('.w.page').insertAdjacentHTML('beforeend', '<div class="links"><button class="hg">כבר התחלתי, כניסה עם גוגל</button><button data-go="parent">אני הורה</button></div>'); $('.hg').onclick = () => BK.user ? toast('את כבר מחוברת. אפשר לכתוב שם ולהתחיל.') : gLogin(); }
   $('#st').onclick = f; $('#nm').onkeydown = e => { if (e.key === 'Enter') f(); };
@@ -5795,7 +5795,7 @@ function week(n) {
   ${any ? `${wkBars(o)}${wkBoxes(P)}
   <p class="pv">זה בדיוק מה שיישלח להורה, ורק כשלוחצים כאן.</p><button class="big wa">לשלוח להורה בוואטסאפ</button><button class="sec cy">להעתיק את ההודעה</button>` : say('בשבוע הזה עוד אין מה לסכם. אחרי שתפתרי כמה שאלות, הסיכום ייבנה כאן לבד.')}</div>${tabs('know')}`);
   app.querySelector('.nm').textContent = S.name; nav = { prev: () => week(n + 1), next: n ? () => week(n - 1) : () => toast('זה השבוע האחרון') }; $('.wb').onclick = () => week(n + 1); if (n) $('.wf').onclick = () => week(n - 1); if (!any) return;
-  const msg = `*השבוע של ${S.name} בבקו עלייה* (${wkName(a)})\n\n` + P.map(([h, l]) => `*${h}*\n${l.map(x => '• ' + flat(x)).join('\n')}`).join('\n\n'), sent = () => { if (dayS(a) > (S.wk || '')) { S.wk = dayS(a); save(); } };
+  const msg = `*השבוע של ${S.name} ב-Shach-Math* (${wkName(a)})\n\n` + P.map(([h, l]) => `*${h}*\n${l.map(x => '• ' + flat(x)).join('\n')}`).join('\n\n'), sent = () => { if (dayS(a) > (S.wk || '')) { S.wk = dayS(a); save(); } };
   $('.wa').onclick = () => { sent(); window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); };
   $('.cy').onclick = () => { const no = () => { const el = openSheet('<h2>ההודעה</h2><p class="tx">לסמן הכול ולהעתיק:</p><textarea class="in" rows="9" readonly></textarea>'); el.querySelector('textarea').value = msg; el.querySelector('textarea').select(); }; try { navigator.clipboard.writeText(msg).then(() => { sent(); toast('ההודעה הועתקה.'); }, no); } catch (e) { no(); } };
 }
