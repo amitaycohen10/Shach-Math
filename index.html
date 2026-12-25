@@ -5312,7 +5312,7 @@ const near = el => setTimeout(() => { el.style.scrollMarginTop = (GX && GX.host.
 function route() {
   sheet.hidden = true;
   const h = location.hash.slice(1); if (guest ? h === 'start' : isPar(h)) return location.reload();
-  if (guest && (!PK || !h || isPar(h) || h === 'style' || h === 'week')) return parent(isPar(h) ? h.slice(7) : '');
+  if (guest && (!PK || !h || isPar(h) || h === 'style' || h === 'week')) return parentPage(isPar(h) ? h.slice(7) : '');
   if (!S.name) return hello();
   if (h.startsWith('topic-') && topic(h.slice(6))) return lesson(h.slice(6));
   const bm = h.match(/^book-(\w+)-(\d+)$/); if (bm) return bookEx(bm[1], +bm[2]);
@@ -5335,7 +5335,12 @@ function hello() {
   if (window.BK) { app.querySelector('.w.page').insertAdjacentHTML('beforeend', '<div class="links"><button class="hg">כבר התחלתי, כניסה עם גוגל</button><button data-go="parent">אני הורה</button></div>'); $('.hg').onclick = () => BK.user ? toast('את כבר מחוברת. אפשר לכתוב שם ולהתחיל.') : gLogin(); }
   $('#st').onclick = f; $('#nm').onkeydown = e => { if (e.key === 'Enter') f(); };
 }
-const gLogin = () => window.BK && BK.login().catch(e => toast(e.code === 'offline' || /network/.test(e.code) ? 'אין חיבור לאינטרנט כרגע.' : /popup-closed|cancelled/.test(e.code) ? 'הכניסה בוטלה.' : 'הכניסה לא הצליחה. כדאי לנסות שוב.'));
+function gHelp(why) { const el = openSheet(`<h2>הכניסה עם גוגל לא הושלמה</h2><p class="tx">${why}</p><p class="tx">אפשר להמשיך ללמוד בינתיים. ההתקדמות נשמרת בטלפון הזה, ותעלה לגיבוי אחרי שהכניסה תצליח.</p><button class="big again">לנסות שוב</button>`); el.querySelector('.again').onclick = () => { el.querySelector('.x').click(); gLogin(); }; }
+function gLogin() {
+  if (!window.BK) return; toast('פותחים את גוגל...');
+  const t = setTimeout(() => { if (!document.hidden && sheet.hidden) gHelp('החלון של גוגל לא נפתח. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.'); }, 12000);
+  BK.login().catch(e => { const c = String(e && e.code || ''); gHelp(c === 'offline' || /network/.test(c) ? 'אין כרגע חיבור לשרת של גוגל.' : /popup-blocked/.test(c) ? 'הדפדפן חסם את החלון של גוגל. אם מופיעה למטה או למעלה הודעה על חלון קופץ, צריך לאשר אותו.' : /popup-closed|cancelled/.test(c) ? 'החלון של גוגל נסגר לפני הסוף. אם החשבון מנוהל ב-Family Link, ייתכן שהורה צריך לאשר.' : `משהו השתבש. הקוד להורה: <bdi>${c.replace(/[^\w\/-]/g, '') || 'unknown'}</bdi>`); }).finally(() => clearTimeout(t));
+}
 const gPaint = () => { if (window.BK && !guest) BK.ready.then(ok => { const g = $('.gcard'); if (g) g.hidden = !ok || !!BK.user; }); };
 function home() {
   const all = done(), d = all.filter(t => boOf(t) === (S.bo || 1)), n = nextT(), started = n && S.top[n.id] && S.top[n.id].ph !== 'tease', warmUp = all.length && S.rev !== today();
@@ -5811,18 +5816,18 @@ function parUI() {
   d.innerHTML = '<h2>הורה שרואה את ההתקדמות</h2><p class="tx">כותבים כאן את המייל של ההורה, פעם אחת. ההורה נכנס עם המייל שלו ורואה מה למדת, בלי שתצטרכי לשלוח.</p><input class="in" type="email" dir="ltr" aria-label="המייל של ההורה" placeholder="name@gmail.com" autocomplete="off"><button class="sec pa">לאשר את ההורה הזה</button>';
   d.querySelector('.pa').onclick = async e => { const m = d.querySelector('input').value.trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return toast('המייל לא שלם. כדאי לבדוק אותו שוב.'); e.target.disabled = true; S.par = m; S.parAt = Date.now(); save(); cloud.par = await cloud.report(); parUI(); };
 }
-function parent(id, force) { // what the parent sees: always her saved report, never this phone's own progress
+function parentPage(id, force) { // what the parent sees: always her saved report, never this phone's own progress
   const uid = /^[\w-]{6,}$/.test(id) ? id : parId(), box = b => { show(`<div class="head" data-parent><div class="w"><h1>מבט להורה</h1></div></div><div class="w page">${b}</div>`); nav = {}; }, own = '<div class="links"><button data-go="start">זו לא הכניסה שלי, אני התלמידה</button></div>', here = () => true;
   if (PK && !force && PK.uid === uid) { S = { ...fresh(), ...JSON.parse(PK.data) }; return parView(PK.kid, PK.when, uid); }
   if (!uid) return box('<p class="tx">כדי להתחיל, פותחים את הקישור שנשלח מהאפליקציה של הילדה: קישוטים, ואז "הורה שרואה את ההתקדמות".</p><button class="sec" data-go="start">לאפליקציה</button>');
   box('<p class="tx">רגע, מביאים את ההתקדמות...</p>');
-  const again = t => { box(`<div class="msg">${t}</div><button class="big rfr">לנסות שוב</button>${own}`); $('.rfr').onclick = () => parent(uid, 1); };
+  const again = t => { box(`<div class="msg">${t}</div><button class="big rfr">לנסות שוב</button>${own}`); $('.rfr').onclick = () => parentPage(uid, 1); };
   (async () => {
     const B = window.BK; if (!B || !await B.ready) { if (here()) again('אין חיבור לאינטרנט כרגע.'); return; } if (!here()) return;
     if (!B.user) { box(`<p class="tx">נכנסים עם חשבון הגוגל שנרשם אצל הילדה כהורה.</p><button class="big gi">כניסה עם גוגל</button>${own}`); $('.gi').onclick = () => { try { localStorage.setItem(PKEY, uid); } catch (e) {} B.login().catch(e => toast(/popup-closed|cancelled/.test(e.code) ? 'הכניסה בוטלה.' : 'הכניסה לא הצליחה. כדאי לנסות שוב.')); }; return; }
     let j = null, code = ''; try { const s = await B.fs.collection('users').doc(uid).collection('math').doc('report').get(); if (s.exists && s.data().v === 1 && s.data().data) j = s.data(); } catch (e) { code = e.code || 'x'; } if (!here()) return;
     if (!j && code && code !== 'permission-denied') return again('לא הצלחנו להביא את ההתקדמות. כדאי לבדוק את החיבור לאינטרנט.');
-    if (!j) { box(`<div class="msg"><b class="t">אין כרגע גישה עם המייל הזה</b><span class="em" dir="ltr"></span></div><p class="tx">צריך לבדוק שהמייל הזה בדיוק רשום אצל הילדה, במסך הקישוטים, תחת "הורה שרואה את ההתקדמות".</p><button class="big rfr">לנסות שוב</button><button class="sec lo">כניסה עם חשבון אחר</button>${own}`); $('.em').textContent = B.user.email || ''; $('.rfr').onclick = () => parent(uid, 1); $('.lo').onclick = () => B.logout(); return; }
+    if (!j) { box(`<div class="msg"><b class="t">אין כרגע גישה עם המייל הזה</b><span class="em" dir="ltr"></span></div><p class="tx">צריך לבדוק שהמייל הזה בדיוק רשום אצל הילדה, במסך הקישוטים, תחת "הורה שרואה את ההתקדמות".</p><button class="big rfr">לנסות שוב</button><button class="sec lo">כניסה עם חשבון אחר</button>${own}`); $('.em').textContent = B.user.email || ''; $('.rfr').onclick = () => parentPage(uid, 1); $('.lo').onclick = () => B.logout(); return; }
     try { localStorage.setItem(PKEY, uid); } catch (e) {} let kid; try { kid = { ...fresh(), ...JSON.parse(j.data) }; } catch (e) { return again('הנתונים לא נטענו.'); } PK = { kid, when: +j.when, uid, data: j.data }; S = { ...fresh(), ...JSON.parse(j.data) }; skin(); const h = location.hash.slice(1); if (!h || isPar(h) || h === 'style' || h === 'week') parView(kid, +j.when, uid); else route();
   })();
 }
@@ -5837,7 +5842,7 @@ function parView(kid, when, uid, n = 0) {
     <h2>כל הדרך</h2>${[1, 2].map(b => `<details class="chap" ${b === (kid.bo || 1) ? 'open' : ''}><summary><h2>${BN[b]}</h2><small>${dn.filter(t => boOf(t) === b).length} מתוך ${TOPICS.filter(t => boOf(t) === b).length} נושאים</small></summary>${WORLDS.map((x, i) => { if ((x.bo || 1) !== b) return ''; const l = TOPICS.filter(t => t.w === i), d = l.filter(t => isDone(t.id)); return `<details class="pw"><summary><b>${x.n}</b><small>${d.length} מתוך ${l.length}</small></summary><div class="tks">${l.map(t => { const q = kid.top[t.id], on = q && q.ph !== 'tease'; return `<button class="tk ${isDone(t.id) ? 'ok' : ''}" data-go="topic-${t.id}"><i>${isDone(t.id) ? '✓' : ''}</i><span><b>${X(t.t)}</b><small>${isDone(t.id) ? (q.weak ? 'למדה, שווה חזרה' : 'יודעת') : on ? 'באמצע' : 'עוד לא התחילה'}</small></span></button>`; }).join('')}</div></details>${bar(l.length, d.length)}`; }).join('')}</details>`).join('')}
     <button class="big rfr">לרענן</button><div class="links"><button class="lo">התנתקות</button><button data-go="start">לאפליקציה עצמה</button></div></div>`;
   } finally { S = mine; }
-  show(html + tabs('style')); app.querySelectorAll('.nm').forEach(e => { e.textContent = name; }); nav = { prev: () => parView(kid, when, uid, n + 1), next: n ? () => parView(kid, when, uid, n - 1) : null }; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parent(uid, 1); $('.lo').onclick = () => BK.logout();
+  show(html + tabs('style')); app.querySelectorAll('.nm').forEach(e => { e.textContent = name; }); nav = { prev: () => parView(kid, when, uid, n + 1), next: n ? () => parView(kid, when, uid, n - 1) : null }; $('.wb').onclick = () => parView(kid, when, uid, n + 1); if (n) $('.wf').onclick = () => parView(kid, when, uid, n - 1); $('.rfr').onclick = () => parentPage(uid, 1); $('.lo').onclick = () => BK.logout();
 }
 
 // ---------- what I know, formulas, decorations ----------
