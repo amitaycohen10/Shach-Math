@@ -5271,6 +5271,29 @@ const say = (t, m) => `<div class="say">${Pal(m)}<p>${X(t)}</p></div>`;
 const party = () => { const f = document.createElement('div'); f.className = 'fx'; f.innerHTML = Array.from({ length: 46 }, () => `<i style="left:${Math.random() * 100}%;background:${one(['#ffc93c', '#ff7a66', '#19b5b0', '#8a6cf0', '#f0659a'])};animation-delay:${Math.random() * .7}s"></i>`).join(''); document.body.append(f); setTimeout(() => f.remove(), 3400); };
 function star(n = 1) { S.stars += n; S.q++; const got = [...HATS, ...SKINS].find(h => h[2] > S.stars - n && h[2] <= S.stars); save(); document.querySelectorAll('.sc b').forEach(e => { e.textContent = S.stars; e.parentNode.classList.remove('pop'); void e.offsetWidth; e.parentNode.classList.add('pop'); }); return got ? ` וגם נפתח לך קישוט חדש: ${got[1]}!` : ''; }
 
+// ---------- inside the Android app (a window of its own, not Chrome) ----------
+// The app lends the phone's voice, and sends the Google sign-in to the browser, since Google refuses it inside an app window.
+const NAT = window.ShachApp || null, APKG = 'io.github.amitaycohen10.shachmath'; let natDone = null;
+if (NAT) {
+  window.shachSaid = () => { const f = natDone; natDone = null; if (f) f(); };
+  window.shachVoice = ok => { tts = ok ? { speak: t => new Promise(f => { natDone = f; NAT.say(t); }), stop: () => { natDone = null; NAT.hush(); } } : null; findVoice(); };
+  window.shachToken = async () => { const t = NAT.token(); if (!t) return; toast('מתחברים...'); try { if (!await BK.ready) throw { code: 'offline' }; await BK.auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(null, t)); location.reload(); } catch (e) { gHelp(`החיבור לא הושלם. הקוד להורה: <bdi>${String(e && e.code || 'unknown').replace(/[^\w\/-]/g, '')}</bdi>`); } };
+  if (window.BK) BK.login = async () => { toast('עוברים לכרום, רק כדי להתחבר'); NAT.login(); };
+}
+// The page the app opens in the browser: sign in with Google, then hand the result back to the app.
+function appLogin(state) {
+  const box = h => { show(`<div class="head"><div class="w"><h1>חיבור לאפליקציה</h1></div></div><div class="w page">${h}</div>`); nav = {}; };
+  if (!window.BK || !/^[\w-]{16,64}$/.test(state)) return box('<p class="tx">כדי להתחבר, צריך ללחוץ על הכניסה עם גוגל מתוך האפליקציה.</p>');
+  const ask = m => { box(`${m ? `<div class="msg">${m}</div>` : ''}<p class="tx">בוחרים כאן את חשבון הגוגל, פעם אחת, וחוזרים לאפליקציה.</p><button class="big ai">כניסה עם גוגל</button>`); $('.ai').onclick = async () => {
+    try {
+      if (!await BK.ready) throw { code: 'offline' }; const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); const u = await BK.auth.signInWithPopup(p), t = u.credential && u.credential.accessToken; if (!t) throw { code: 'no-token' };
+      const to = `intent://login?state=${encodeURIComponent(state)}&token=${encodeURIComponent(t)}#Intent;scheme=shachmath;package=${APKG};end`;
+      box('<div class="msg"><b class="t">הכניסה הצליחה</b>נשאר רק לחזור לאפליקציה.</div><button class="big ab">חזרה לאפליקציה</button>'); $('.ab').onclick = () => { location.href = to; };
+    } catch (e) { const c = String(e && e.code || 'unknown'); ask(/popup-closed|cancelled/.test(c) ? 'החלון נסגר לפני הסוף. אפשר לנסות שוב.' : /popup-blocked/.test(c) ? 'הדפדפן חסם את החלון של גוגל. צריך לאשר אותו ולנסות שוב.' : /offline|network/.test(c) ? 'אין חיבור לאינטרנט כרגע.' : `הכניסה לא הצליחה. הקוד להורה: <bdi>${c.replace(/[^\w\/-]/g, '')}</bdi>`); }
+  }; };
+  ask('');
+}
+
 // ---------- reading aloud ----------
 // The phone's own Hebrew voice when it has one, otherwise Claude's voice. With neither, no button is shown.
 let tts = null, talking = null, voice = null;
@@ -5311,7 +5334,7 @@ const arrows = (a, b) => `<div class="nv" dir="ltr"><button data-mv="0"><span>�
 const near = el => setTimeout(() => { el.style.scrollMarginTop = (GX && GX.host.isConnected && !GX.host.contains(el) ? GX.host.offsetHeight + 10 : 8) + 'px'; el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }, 60);
 function route() {
   sheet.hidden = true;
-  const h = location.hash.slice(1); if (guest ? h === 'start' : isPar(h)) return location.reload();
+  const h = location.hash.slice(1); if (h.startsWith('applogin-')) return appLogin(h.slice(9)); if (guest ? h === 'start' : isPar(h)) return location.reload();
   if (guest && (!PK || !h || isPar(h) || h === 'style' || h === 'week')) return parentPage(isPar(h) ? h.slice(7) : '');
   if (!S.name) return hello();
   if (h.startsWith('topic-') && topic(h.slice(6))) return lesson(h.slice(6));
@@ -5332,12 +5355,12 @@ function scene(pr) { // the hill climb: the companion stands on the line at y=mx
 function hello() {
   show(`<div class="hero">${scene(0)}</div><div class="w page"><h1><bdi>Shach-Math</bdi></h1><p class="tx">כאן לומדות מתמטיקה מההתחלה, צעד קטן בכל פעם. אין ציונים, אין שעון, וטעות היא פשוט חלק מהדרך.</p><p class="tx">זה פיצי, הנקודה שתלך איתך.</p><label for="nm"><b>איך לקרוא לך?</b></label><input class="in" id="nm" maxlength="20" autocomplete="off" placeholder="שם או כינוי"><button class="big" id="st">יוצאות לדרך</button></div>`);
   const f = () => { const n = $('#nm').value.trim(); if (!n) { $('#nm').focus(); return; } S.name = n; save(); go('topic-' + TOPICS[0].id); };
-  if (window.BK) { app.querySelector('.w.page').insertAdjacentHTML('beforeend', '<div class="links"><button class="hg">כבר התחלתי, כניסה עם גוגל</button><button data-go="parent">אני הורה</button></div>'); $('.hg').onclick = () => BK.user ? toast('את כבר מחוברת. אפשר לכתוב שם ולהתחיל.') : gLogin(); }
+  if (window.BK) { app.querySelector('.w.page').insertAdjacentHTML('beforeend', NAT ? '<p class="tx" style="margin-top:10px"><b>כבר למדת כאן קודם?</b> כניסה עם גוגל תחזיר את כל ההתקדמות.</p><button class="sec hg">כניסה עם גוגל</button><div class="links"><button data-go="parent">אני הורה</button></div>' : '<div class="links"><button class="hg">כבר התחלתי, כניסה עם גוגל</button><button data-go="parent">אני הורה</button></div>'); $('.hg').onclick = () => BK.user ? toast('את כבר מחוברת. אפשר לכתוב שם ולהתחיל.') : gLogin(); }
   $('#st').onclick = f; $('#nm').onkeydown = e => { if (e.key === 'Enter') f(); };
 }
 function gHelp(why) { const el = openSheet(`<h2>הכניסה עם גוגל לא הושלמה</h2><p class="tx">${why}</p><p class="tx">אפשר להמשיך ללמוד בינתיים. ההתקדמות נשמרת בטלפון הזה, ותעלה לגיבוי אחרי שהכניסה תצליח.</p><button class="big again">לנסות שוב</button>`); el.querySelector('.again').onclick = () => { el.querySelector('.x').click(); gLogin(); }; }
 function gLogin() {
-  if (!window.BK) return; toast('פותחים את גוגל...');
+  if (!window.BK) return; if (NAT) return BK.login(); toast('פותחים את גוגל...');
   const t = setTimeout(() => { if (!document.hidden && sheet.hidden) gHelp('החלון של גוגל לא נפתח. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.'); }, 12000);
   BK.login().catch(e => { const c = String(e && e.code || ''); gHelp(c === 'offline' || /network/.test(c) ? 'אין כרגע חיבור לשרת של גוגל.' : /popup-blocked/.test(c) ? 'הדפדפן חסם את החלון של גוגל. אם מופיעה למטה או למעלה הודעה על חלון קופץ, צריך לאשר אותו.' : /popup-closed|cancelled/.test(c) ? 'החלון של גוגל נסגר לפני הסוף. אם החשבון מנוהל ב-Family Link, ייתכן שהורה צריך לאשר.' : `משהו השתבש. הקוד להורה: <bdi>${c.replace(/[^\w\/-]/g, '') || 'unknown'}</bdi>`); }).finally(() => clearTimeout(t));
 }
@@ -5885,7 +5908,7 @@ async function bkShow() {
 
 // ---------- start ----------
 skin(); route();
-try { window.claude && window.claude.use && window.claude.use('tts').then(t => { tts = t; findVoice(); }, () => {}); } catch (e) {}
+try { window.claude && window.claude.use && window.claude.use('tts').then(t => { if (NAT) return; tts = t; findVoice(); }, () => {}); } catch (e) {}
 if (!guest) (async () => { // private copy in the viewer's own account when there is one; without it the phone's storage is enough
   try {
     const c = window.claude; if (!c || !c.use) return cloudEnd(); const [db, user] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !user) return cloudEnd();
@@ -5900,6 +5923,7 @@ if (!guest) (async () => { // private copy in the viewer's own account when ther
 })();
 }
 setTimeout(function f() { if (LATER.length) { LATER.shift()(); setTimeout(f, 80); } }, 2500);
+if (window.ShachApp) { ShachApp.ready(); if (window.BK) shachToken(); }
 </script>
 </body>
 </html>
